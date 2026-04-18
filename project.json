@@ -1,0 +1,24 @@
+{
+  "overview": "AuraGrid 3D is a real-time Electricity Theft Detection System for hackathon demos. Features a 3D power grid visualization, live theft detection analytics, consumer management with SMS alerts and payment collection, and a clean white theme.",
+  "features": [
+    "3D interactive power grid with animated transformer and 10 smart meters",
+    "Multi-dashboard navigation: Overview, Alerts, and Consumer Management",
+    "Real-time theft detection with live charts and alert log",
+    "Consumer enforcement: issue fines, warnings, cutoffs with SMS notifications via Fast2SMS",
+    "Payment collection for fines using Stripe with UPI/GPay support",
+    "Professional white/light theme with AuraGrid branding",
+    "Manual theft demo toggle for live presentations"
+  ],
+  "category": "analytics-dashboards",
+  "tags": [
+    "electricity",
+    "theft-detection",
+    "dashboard",
+    "real-time",
+    "3d",
+    "hackathon",
+    "iot",
+    "india"
+  ],
+  "last_updated": "2026-04-18T16:50:16.998Z"
+}

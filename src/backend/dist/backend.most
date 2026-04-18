@@ -1,0 +1,120 @@
+// Version: 1.0.0
+type ActionRecord__479542899 =
+  {
+    actionType : ActionType__566326839;
+    amount : ?Float;
+    id : Nat;
+    meterId : Nat;
+    reason : Text;
+    timestamp : Timestamp__301639476
+  };
+type ActionType__566326839 = {#Cutoff; #Fine; #Warning};
+type ConsumerProfile__643410969 =
+  {
+    billId : Text;
+    email : Text;
+    meterId : Nat;
+    mobileNumber : Text;
+    ownerName : Text
+  };
+type Nat__490723111 = Nat__920180692;
+type Nat__920180692 = Nat;
+type NotifStatus__493781521 = {#Delivered; #Failed; #Pending};
+type NotifType__498159394 = {#Cutoff; #Fine; #SmsOnRegister; #Warning};
+type NotificationRecord__422357651 =
+  {
+    email : Text;
+    id : Nat;
+    message : Text;
+    meterId : Nat;
+    mobileNumber : Text;
+    notifType : NotifType__498159394;
+    ownerName : Text;
+    status : NotifStatus__493781521;
+    timestamp : Timestamp__301639476
+  };
+type PaymentSession__506618540 =
+  {
+    amountINR : Nat;
+    billId : Text;
+    checkoutUrl : Text;
+    id : Nat;
+    meterId : Nat;
+    ownerName : Text;
+    status : PaymentStatus__1045770749;
+    timestamp : Timestamp__301639476
+  };
+type PaymentStatus__1045770749 = {#Cancelled; #Pending; #Success};
+type Timestamp__301639476 = Int;
+actor {
+  stable actions :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?ActionRecord__479542899]];
+      var elementIndex : Nat__490723111
+    };
+  stable consumerProfiles :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?ConsumerProfile__643410969]];
+      var elementIndex : Nat__490723111
+    };
+  stable var fast2SmsApiKey : Text;
+  stable ic :
+    actor {
+      http_request :
+        shared {
+                 body : ?Blob;
+                 headers : [{name : Text; value : Text}];
+                 is_replicated : ?Bool;
+                 max_response_bytes : ?Nat64;
+                 method : {#get; #head; #post};
+                 transform :
+                   ?{
+                      context : Blob;
+                      function :
+                        shared query {
+                                       context : Blob;
+                                       response :
+                                         {
+                                           body : Blob;
+                                           headers :
+                                             [{name : Text; value : Text}];
+                                           status : Nat
+                                         }
+                                     } ->
+                          async
+                            {
+                              body : Blob;
+                              headers : [{name : Text; value : Text}];
+                              status : Nat
+                            }
+                    };
+                 url : Text
+               } ->
+          async
+            {
+              body : Blob;
+              headers : [{name : Text; value : Text}];
+              status : Nat
+            }
+    };
+  stable var nextActionId : Nat;
+  stable var nextNotifId : Nat;
+  stable var nextPaymentId : Nat;
+  stable notifications :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?NotificationRecord__422357651]];
+      var elementIndex : Nat__490723111
+    };
+  stable paymentSessions :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?PaymentSession__506618540]];
+      var elementIndex : Nat__490723111
+    };
+  stable var stripeSecretKey : Text;
+  stable var theftDemoEnabled : Bool;
+  stable var tickCounter : Nat
+};

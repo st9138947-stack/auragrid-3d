@@ -1,0 +1,111 @@
+type TransformerData = 
+ record {
+   id: text;
+   outputTotal: float64;
+   supplyTotal: float64;
+ };
+type Timestamp = int;
+type PaymentStatus = 
+ variant {
+   Cancelled;
+   Pending;
+   Success;
+ };
+type PaymentSession = 
+ record {
+   amountINR: nat;
+   billId: text;
+   checkoutUrl: text;
+   id: nat;
+   meterId: nat;
+   ownerName: text;
+   status: PaymentStatus;
+   timestamp: Timestamp;
+ };
+type NotificationRecord = 
+ record {
+   email: text;
+   id: nat;
+   message: text;
+   meterId: nat;
+   mobileNumber: text;
+   notifType: NotifType;
+   ownerName: text;
+   status: NotifStatus;
+   timestamp: Timestamp;
+ };
+type NotifType = 
+ variant {
+   Cutoff;
+   Fine;
+   SmsOnRegister;
+   Warning;
+ };
+type NotifStatus = 
+ variant {
+   Delivered;
+   Failed;
+   Pending;
+ };
+type MeterReading = 
+ record {
+   consumption: float64;
+   id: nat;
+   location: text;
+   lossPercent: float64;
+   name: text;
+   supply: float64;
+   theftDetected: bool;
+ };
+type GridStatus = 
+ record {
+   gridStability: float64;
+   meters: vec MeterReading;
+   systemEfficiency: float64;
+   theftDemoEnabled: bool;
+   timestamp: int;
+   totalLoss: float64;
+   transformer: TransformerData;
+ };
+type ConsumerProfile = 
+ record {
+   billId: text;
+   email: text;
+   meterId: nat;
+   mobileNumber: text;
+   ownerName: text;
+ };
+type ActionType = 
+ variant {
+   Cutoff;
+   Fine;
+   Warning;
+ };
+type ActionRecord = 
+ record {
+   actionType: ActionType;
+   amount: opt float64;
+   id: nat;
+   meterId: nat;
+   reason: text;
+   timestamp: Timestamp;
+ };
+service : {
+  createPaymentSession: (meterId: nat, amountINR: nat, billId: text) ->
+   (text);
+  getActionLog: () -> (vec ActionRecord) query;
+  getConsumerProfiles: () -> (vec ConsumerProfile) query;
+  getGridStatus: () -> (GridStatus) query;
+  getNotificationLog: () -> (vec NotificationRecord) query;
+  getPaymentSessions: () -> (vec PaymentSession) query;
+  issueAction: (meterId: nat, actionType: ActionType, amount: opt float64,
+   reason: text) -> (nat);
+  sendNotification: (meterId: nat, notifType: NotifType, message: text) ->
+   (nat);
+  setFast2SmsApiKey: (apiKey: text) -> ();
+  setStripeSecretKey: (secretKey: text) -> ();
+  setTheftDemo: (enabled: bool) -> ();
+  tick: () -> ();
+  updateConsumerProfile: (meterId: nat, ownerName: text, mobileNumber: 
+   text, email: text, billId: text) -> (bool);
+}
