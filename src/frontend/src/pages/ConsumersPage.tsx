@@ -1,13 +1,13 @@
 import {
   AlertTriangle,
   CheckCircle,
-  ClipboardCopy,
-  CreditCard,
   Edit3,
-  ExternalLink,
   Key,
   Mail,
   Phone,
+  Plus,
+  QrCode,
+  RefreshCw,
   Send,
   ShieldCheck,
   Users,
@@ -15,24 +15,20 @@ import {
   Zap,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ActionType, NotifType } from "../backend";
 import type { ConsumerProfile } from "../backend";
 import {
   useConsumerProfiles,
-  useCreatePaymentSession,
   useGetActionLog,
   useGetNotificationLog,
-  useGetPaymentSessions,
   useIssueAction,
   useSendNotification,
   useSetFast2SmsApiKey,
-  useSetStripeSecretKey,
   useUpdateConsumerProfile,
 } from "../hooks/useConsumerData";
 import { useGridStore } from "../store/grid";
-import type { PaymentSession } from "../types/consumer";
 import { getNotifStatusLabel, getNotifTypeLabel } from "../types/consumer";
 
 /* ─── SMS Delivered Toast ────────────────────────────────── */
@@ -85,14 +81,11 @@ function fireSmsToast(name: string, mobile: string) {
   });
 }
 
-/* ─── API Config Section ──────────────────────────────────── */
+/* ─── SMS Config Section ──────────────────────────────────── */
 function ApiConfigSection() {
   const [smsKey, setSmsKey] = useState("");
-  const [stripeKey, setStripeKey] = useState("");
   const [smsSaved, setSmsSaved] = useState(false);
-  const [stripeSaved, setStripeSaved] = useState(false);
   const setSmsApiKey = useSetFast2SmsApiKey();
-  const setStripeSecretKey = useSetStripeSecretKey();
 
   function saveSmsKey() {
     if (!smsKey.trim()) {
@@ -108,23 +101,6 @@ function ApiConfigSection() {
         setTimeout(() => setSmsSaved(false), 3000);
       },
       onError: () => toast.error("Failed to save Fast2SMS key."),
-    });
-  }
-
-  function saveStripeKey() {
-    if (!stripeKey.trim()) {
-      toast.error("Enter a valid Stripe Secret key");
-      return;
-    }
-    setStripeSecretKey.mutate(stripeKey, {
-      onSuccess: () => {
-        setStripeSaved(true);
-        toast.success(
-          "Stripe key saved! GPay/UPI payment links are now active.",
-        );
-        setTimeout(() => setStripeSaved(false), 3000);
-      },
-      onError: () => toast.error("Failed to save Stripe key."),
     });
   }
 
@@ -153,10 +129,10 @@ function ApiConfigSection() {
         </div>
         <div>
           <p className="font-display font-bold text-sm text-foreground">
-            Live Integration Config
+            SMS Configuration
           </p>
           <p className="text-xs text-muted-foreground font-mono">
-            Configure Fast2SMS + Stripe for live demo
+            Configure Fast2SMS for live demo notifications
           </p>
         </div>
         <span
@@ -176,99 +152,334 @@ function ApiConfigSection() {
           Live Ready
         </span>
       </div>
-      <div className="grid sm:grid-cols-2 gap-4">
-        {/* SMS Key */}
-        <div>
-          <label
-            htmlFor="sms-api-key"
-            className="block text-xs font-mono uppercase tracking-wider mb-1.5 text-muted-foreground"
+      <div className="max-w-sm">
+        <label
+          htmlFor="sms-api-key"
+          className="block text-xs font-mono uppercase tracking-wider mb-1.5 text-muted-foreground"
+        >
+          Fast2SMS API Key
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="sms-api-key"
+            type="password"
+            value={smsKey}
+            onChange={(e) => setSmsKey(e.target.value)}
+            placeholder="Fast2SMS API key..."
+            data-ocid="consumers.config.sms_key_input"
+            className="flex-1 px-3 py-2 rounded-xl border bg-background text-sm text-foreground font-mono"
+            style={{ borderColor: "oklch(var(--border))", outline: "none" }}
+          />
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            onClick={saveSmsKey}
+            data-ocid="consumers.config.sms_save_button"
+            className="px-4 py-2 rounded-xl text-xs font-bold font-mono uppercase border transition-smooth"
+            style={{
+              background: smsSaved
+                ? "oklch(0.96 0.06 142)"
+                : "oklch(0.95 0.04 262)",
+              borderColor: smsSaved
+                ? "oklch(0.82 0.12 142)"
+                : "oklch(0.85 0.08 262)",
+              color: smsSaved ? "oklch(0.48 0.18 142)" : "oklch(0.62 0.23 262)",
+              cursor: "pointer",
+            }}
           >
-            Fast2SMS API Key
-          </label>
-          <div className="flex gap-2">
-            <input
-              id="sms-api-key"
-              type="password"
-              value={smsKey}
-              onChange={(e) => setSmsKey(e.target.value)}
-              placeholder="Fast2SMS API key..."
-              data-ocid="consumers.config.sms_key_input"
-              className="flex-1 px-3 py-2 rounded-xl border bg-background text-sm text-foreground font-mono"
-              style={{ borderColor: "oklch(var(--border))", outline: "none" }}
-            />
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.95 }}
-              onClick={saveSmsKey}
-              data-ocid="consumers.config.sms_save_button"
-              className="px-4 py-2 rounded-xl text-xs font-bold font-mono uppercase border transition-smooth"
-              style={{
-                background: smsSaved
-                  ? "oklch(0.96 0.06 142)"
-                  : "oklch(0.95 0.04 262)",
-                borderColor: smsSaved
-                  ? "oklch(0.82 0.12 142)"
-                  : "oklch(0.85 0.08 262)",
-                color: smsSaved
-                  ? "oklch(0.48 0.18 142)"
-                  : "oklch(0.62 0.23 262)",
-                cursor: "pointer",
-              }}
-            >
-              {smsSaved ? "✓ Saved" : "Save"}
-            </motion.button>
+            {smsSaved ? "✓ Saved" : "Save"}
+          </motion.button>
+        </div>
+        <p className="text-xs text-muted-foreground mt-1 font-mono">
+          Powers live SMS on fine/warning/cutoff actions
+        </p>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ─── Add Consumer Modal ──────────────────────────────────── */
+function AddConsumerModal({
+  onClose,
+  onAdded,
+}: {
+  onClose: () => void;
+  onAdded?: () => void;
+}) {
+  const [meterId, setMeterId] = useState("");
+  const [billId, setBillId] = useState("");
+  const [ownerName, setOwnerName] = useState("");
+  const [mobileNumber, setMobileNumber] = useState("");
+  const [email, setEmail] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const updateProfile = useUpdateConsumerProfile();
+  const sendNotif = useSendNotification();
+
+  function validate() {
+    const e: Record<string, string> = {};
+    const midStr = meterId.trim();
+    const mid = Number(midStr);
+    if (!midStr || !Number.isInteger(mid) || mid <= 0)
+      e.meterId = "Enter a valid Meter ID (positive number)";
+    if (!billId.trim()) e.billId = "Bill ID is required";
+    if (!ownerName.trim()) e.ownerName = "Owner name is required";
+    return e;
+  }
+
+  async function handleAdd() {
+    const e = validate();
+    if (Object.keys(e).length > 0) {
+      setErrors(e);
+      return;
+    }
+    setErrors({});
+    updateProfile.mutate(
+      {
+        meterId: BigInt(meterId.trim()),
+        ownerName,
+        mobileNumber,
+        email,
+        billId: billId.trim(),
+      },
+      {
+        onSuccess: async () => {
+          if (mobileNumber.trim()) {
+            await sendNotif.mutateAsync({
+              meterId: BigInt(meterId.trim()),
+              notifType: NotifType.SmsOnRegister,
+              message: `Welcome to AuraGrid! Your meter (${billId.trim()}) is now registered. Mobile: ${mobileNumber}`,
+            });
+            fireSmsToast(ownerName, mobileNumber);
+          } else {
+            toast.success("Consumer added successfully!");
+          }
+          onAdded?.();
+          onClose();
+        },
+        onError: () => toast.error("Failed to add consumer. Please try again."),
+      },
+    );
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      data-ocid="consumers.add.dialog"
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 200,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "rgba(0,0,0,0.3)",
+        backdropFilter: "blur(6px)",
+      }}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <motion.div
+        initial={{ scale: 0.92, y: 20 }}
+        animate={{ scale: 1, y: 0 }}
+        exit={{ scale: 0.92, y: 20 }}
+        className="rounded-2xl p-6 w-full max-w-md mx-4 bg-card border shadow-xl"
+        style={{ borderColor: "oklch(0.82 0.12 142)" }}
+      >
+        <div className="flex items-center justify-between mb-5">
+          <div>
+            <p className="font-display font-bold text-base text-foreground">
+              Add New Consumer
+            </p>
+            <p className="text-xs font-mono text-muted-foreground mt-0.5">
+              Register a new meter to the grid
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground mt-1 font-mono">
-            Powers live SMS on fine/warning/cutoff actions
-          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            data-ocid="consumers.add.close_button"
+            className="p-1.5 rounded-lg hover:bg-muted transition-smooth text-muted-foreground"
+          >
+            <X size={16} />
+          </button>
         </div>
 
-        {/* Stripe Key */}
-        <div>
-          <label
-            htmlFor="stripe-secret-key"
-            className="block text-xs font-mono uppercase tracking-wider mb-1.5 text-muted-foreground"
-          >
-            Stripe Secret Key
-          </label>
-          <div className="flex gap-2">
+        <div className="flex flex-col gap-3 mb-5">
+          <div>
+            <label
+              htmlFor="add-meterid"
+              className="block text-xs font-mono uppercase tracking-wider mb-1.5 text-muted-foreground"
+            >
+              Meter ID <span style={{ color: "oklch(0.55 0.22 25)" }}>*</span>
+            </label>
             <input
-              id="stripe-secret-key"
-              type="password"
-              value={stripeKey}
-              onChange={(e) => setStripeKey(e.target.value)}
-              placeholder="sk_live_... or sk_test_..."
-              data-ocid="consumers.config.stripe_key_input"
-              className="flex-1 px-3 py-2 rounded-xl border bg-background text-sm text-foreground font-mono"
+              id="add-meterid"
+              type="number"
+              min="1"
+              value={meterId}
+              onChange={(e) => {
+                setMeterId(e.target.value);
+                setErrors((prev) => ({ ...prev, meterId: "" }));
+              }}
+              placeholder="e.g. 11"
+              data-ocid="consumers.add.meterid_input"
+              className="w-full px-3 py-2.5 rounded-xl border bg-background text-sm text-foreground font-mono"
+              style={{
+                borderColor: errors.meterId
+                  ? "oklch(0.65 0.22 25)"
+                  : "oklch(var(--border))",
+                outline: "none",
+              }}
+            />
+            {errors.meterId && (
+              <p
+                className="text-xs font-mono mt-1"
+                style={{ color: "oklch(0.55 0.22 25)" }}
+                data-ocid="consumers.add.meterid.field_error"
+              >
+                {errors.meterId}
+              </p>
+            )}
+          </div>
+          <div>
+            <label
+              htmlFor="add-billid"
+              className="block text-xs font-mono uppercase tracking-wider mb-1.5 text-muted-foreground"
+            >
+              Bill ID <span style={{ color: "oklch(0.55 0.22 25)" }}>*</span>
+            </label>
+            <input
+              id="add-billid"
+              value={billId}
+              onChange={(e) => {
+                setBillId(e.target.value);
+                setErrors((prev) => ({ ...prev, billId: "" }));
+              }}
+              placeholder="e.g. CHD-SEC22-0011"
+              data-ocid="consumers.add.billid_input"
+              className="w-full px-3 py-2.5 rounded-xl border bg-background text-sm text-foreground font-mono"
+              style={{
+                borderColor: errors.billId
+                  ? "oklch(0.65 0.22 25)"
+                  : "oklch(var(--border))",
+                outline: "none",
+              }}
+            />
+            {errors.billId && (
+              <p
+                className="text-xs font-mono mt-1"
+                style={{ color: "oklch(0.55 0.22 25)" }}
+                data-ocid="consumers.add.billid.field_error"
+              >
+                {errors.billId}
+              </p>
+            )}
+          </div>
+          <div>
+            <label
+              htmlFor="add-name"
+              className="block text-xs font-mono uppercase tracking-wider mb-1.5 text-muted-foreground"
+            >
+              Owner Name <span style={{ color: "oklch(0.55 0.22 25)" }}>*</span>
+            </label>
+            <input
+              id="add-name"
+              value={ownerName}
+              onChange={(e) => {
+                setOwnerName(e.target.value);
+                setErrors((prev) => ({ ...prev, ownerName: "" }));
+              }}
+              placeholder="Full name"
+              data-ocid="consumers.add.owner_input"
+              className="w-full px-3 py-2.5 rounded-xl border bg-background text-sm text-foreground font-mono"
+              style={{
+                borderColor: errors.ownerName
+                  ? "oklch(0.65 0.22 25)"
+                  : "oklch(var(--border))",
+                outline: "none",
+              }}
+            />
+            {errors.ownerName && (
+              <p
+                className="text-xs font-mono mt-1"
+                style={{ color: "oklch(0.55 0.22 25)" }}
+                data-ocid="consumers.add.owner.field_error"
+              >
+                {errors.ownerName}
+              </p>
+            )}
+          </div>
+          <div>
+            <label
+              htmlFor="add-mobile"
+              className="block text-xs font-mono uppercase tracking-wider mb-1.5 text-muted-foreground"
+            >
+              Mobile Number{" "}
+              <span style={{ color: "oklch(0.48 0.18 142)" }}>
+                (SMS on register)
+              </span>
+            </label>
+            <input
+              id="add-mobile"
+              value={mobileNumber}
+              onChange={(e) => setMobileNumber(e.target.value)}
+              placeholder="+91-XXXXXXXXXX"
+              data-ocid="consumers.add.mobile_input"
+              className="w-full px-3 py-2.5 rounded-xl border bg-background text-sm text-foreground font-mono"
               style={{ borderColor: "oklch(var(--border))", outline: "none" }}
             />
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.95 }}
-              onClick={saveStripeKey}
-              data-ocid="consumers.config.stripe_save_button"
-              className="px-4 py-2 rounded-xl text-xs font-bold font-mono uppercase border transition-smooth"
-              style={{
-                background: stripeSaved
-                  ? "oklch(0.96 0.06 142)"
-                  : "oklch(0.95 0.04 78)",
-                borderColor: stripeSaved
-                  ? "oklch(0.82 0.12 142)"
-                  : "oklch(0.85 0.1 78)",
-                color: stripeSaved
-                  ? "oklch(0.48 0.18 142)"
-                  : "oklch(0.55 0.2 78)",
-                cursor: "pointer",
-              }}
-            >
-              {stripeSaved ? "✓ Saved" : "Save"}
-            </motion.button>
           </div>
-          <p className="text-xs text-muted-foreground mt-1 font-mono">
-            Enables GPay/UPI/Card payment collection
-          </p>
+          <div>
+            <label
+              htmlFor="add-email"
+              className="block text-xs font-mono uppercase tracking-wider mb-1.5 text-muted-foreground"
+            >
+              Email
+            </label>
+            <input
+              id="add-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="owner@example.com"
+              data-ocid="consumers.add.email_input"
+              className="w-full px-3 py-2.5 rounded-xl border bg-background text-sm text-foreground font-mono"
+              style={{ borderColor: "oklch(var(--border))", outline: "none" }}
+            />
+          </div>
         </div>
-      </div>
+
+        <div className="flex gap-3">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.96 }}
+            onClick={handleAdd}
+            disabled={updateProfile.isPending}
+            data-ocid="consumers.add.submit_button"
+            className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold font-mono text-xs uppercase tracking-wider border transition-smooth"
+            style={{
+              background: "oklch(0.96 0.06 142)",
+              borderColor: "oklch(0.82 0.12 142)",
+              color: "oklch(0.48 0.18 142)",
+              cursor: updateProfile.isPending ? "not-allowed" : "pointer",
+              opacity: updateProfile.isPending ? 0.7 : 1,
+            }}
+          >
+            <Plus size={13} />
+            {updateProfile.isPending ? "Adding..." : "Add Consumer"}
+          </motion.button>
+          <button
+            type="button"
+            onClick={onClose}
+            data-ocid="consumers.add.cancel_button"
+            className="px-4 py-3 rounded-xl font-mono text-xs border hover:bg-muted transition-smooth text-muted-foreground"
+            style={{ borderColor: "oklch(var(--border))" }}
+          >
+            Cancel
+          </button>
+        </div>
+      </motion.div>
     </motion.div>
   );
 }
@@ -277,7 +488,12 @@ function ApiConfigSection() {
 function EditModal({
   profile,
   onClose,
-}: { profile: ConsumerProfile; onClose: () => void }) {
+  onUpdated,
+}: {
+  profile: ConsumerProfile;
+  onClose: () => void;
+  onUpdated?: () => void;
+}) {
   const [ownerName, setOwnerName] = useState(profile.ownerName);
   const [mobileNumber, setMobileNumber] = useState(profile.mobileNumber);
   const [email, setEmail] = useState(profile.email);
@@ -306,6 +522,7 @@ function EditModal({
           } else {
             toast.success("Consumer profile updated.");
           }
+          onUpdated?.();
           onClose();
         },
         onError: () => toast.error("Update failed. Please try again."),
@@ -472,10 +689,12 @@ function ActionModal({
   profile,
   initialAction,
   onClose,
+  onActioned,
 }: {
   profile: ConsumerProfile;
   initialAction: ActionType;
   onClose: () => void;
+  onActioned?: () => void;
 }) {
   const [actionType, setActionType] = useState<ActionType>(initialAction);
   const [amount, setAmount] = useState("");
@@ -483,24 +702,22 @@ function ActionModal({
   const [smsStatus, setSmsStatus] = useState<
     "idle" | "sending" | "sent" | "failed"
   >("idle");
+  const [showQR, setShowQR] = useState(false);
   const issueAction = useIssueAction();
   const sendNotif = useSendNotification();
 
   const c = ACTION_COLORS[actionType];
+  const isFine = actionType === ActionType.Fine;
 
   async function handleSubmit() {
     if (!reason.trim()) return;
     setSmsStatus("sending");
-    const amtNum =
-      actionType === ActionType.Fine && amount
-        ? Number.parseFloat(amount)
-        : null;
-    const msg =
-      actionType === ActionType.Fine
-        ? `NOTICE: Fine of ₹${amount} issued for meter ${profile.billId}. Reason: ${reason}`
-        : actionType === ActionType.Warning
-          ? `WARNING: Anomaly detected on meter ${profile.billId}. Reason: ${reason}`
-          : `CUTOFF NOTICE: Power to meter ${profile.billId} disconnected. Reason: ${reason}`;
+    const amtNum = isFine && amount ? Number.parseFloat(amount) : null;
+    const msg = isFine
+      ? `NOTICE: Fine of ₹${amount} issued for meter ${profile.billId}. Reason: ${reason}`
+      : actionType === ActionType.Warning
+        ? `WARNING: Anomaly detected on meter ${profile.billId}. Reason: ${reason}`
+        : `CUTOFF NOTICE: Power to meter ${profile.billId} disconnected. Reason: ${reason}`;
 
     try {
       await issueAction.mutateAsync({
@@ -516,7 +733,14 @@ function ActionModal({
       });
       setSmsStatus("sent");
       fireSmsToast(profile.ownerName, profile.mobileNumber);
-      setTimeout(onClose, 1200);
+      onActioned?.();
+
+      // Show QR code for Fine actions
+      if (isFine && amtNum && amtNum > 0) {
+        setShowQR(true);
+      } else {
+        setTimeout(onClose, 1200);
+      }
     } catch {
       setSmsStatus("failed");
       toast.error("Action failed. Please retry.");
@@ -539,14 +763,14 @@ function ActionModal({
         background: "rgba(0,0,0,0.3)",
         backdropFilter: "blur(6px)",
       }}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => e.target === e.currentTarget && !showQR && onClose()}
     >
       <motion.div
         initial={{ scale: 0.9, y: 24 }}
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.9, y: 24 }}
         className="rounded-2xl p-6 w-full max-w-md mx-4 bg-card border shadow-xl"
-        style={{ borderColor: c.border }}
+        style={{ borderColor: c.border, maxHeight: "92vh", overflowY: "auto" }}
       >
         <div className="flex items-center justify-between mb-5">
           <div>
@@ -578,7 +802,10 @@ function ActionModal({
                 type="button"
                 key={t}
                 data-ocid={`consumers.action.type_${t.toLowerCase()}`}
-                onClick={() => setActionType(t)}
+                onClick={() => {
+                  setActionType(t);
+                  setShowQR(false);
+                }}
                 className="flex-1 py-2 rounded-xl text-xs font-bold font-mono uppercase tracking-wider border transition-smooth"
                 style={{
                   background: actionType === t ? tc.bg : "oklch(var(--muted))",
@@ -597,7 +824,7 @@ function ActionModal({
           })}
         </div>
 
-        {actionType === ActionType.Fine && (
+        {isFine && (
           <div className="mb-3">
             <label
               htmlFor="fine-amount"
@@ -618,7 +845,7 @@ function ActionModal({
           </div>
         )}
 
-        <div className="mb-5">
+        <div className="mb-4">
           <label
             htmlFor="action-reason"
             className="block text-xs font-mono uppercase tracking-wider mb-1.5 text-muted-foreground"
@@ -637,9 +864,9 @@ function ActionModal({
           />
         </div>
 
-        {/* SMS status badge */}
+        {/* SMS / action status */}
         <AnimatePresence>
-          {smsStatus === "sent" && (
+          {smsStatus === "sent" && !showQR && (
             <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -673,32 +900,223 @@ function ActionModal({
           )}
         </AnimatePresence>
 
-        <div className="flex gap-3">
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.96 }}
-            onClick={handleSubmit}
-            disabled={issueAction.isPending || !reason.trim()}
-            data-ocid="consumers.action.confirm_button"
-            className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold font-mono text-sm uppercase tracking-wider border transition-smooth"
+        {/* UPI QR Code — hidden by default, slides in after Fine issued */}
+        <div
+          className="overflow-hidden transition-all ease-out"
+          style={{
+            maxHeight: showQR ? "480px" : "0px",
+            opacity: showQR ? 1 : 0,
+            paddingTop: showQR ? "0px" : "0px",
+            transition: "max-height 400ms ease-out, opacity 350ms ease-out",
+          }}
+          data-ocid="consumers.action.qr_panel"
+        >
+          <motion.div
+            initial={false}
+            animate={showQR ? { scale: 1, y: 0 } : { scale: 0.92, y: 10 }}
+            transition={{ duration: 0.35, ease: "easeOut" }}
+            className="rounded-2xl border p-5 mb-4"
             style={{
-              background: c.bg,
-              borderColor: c.border,
-              color: c.text,
-              cursor:
-                issueAction.isPending || !reason.trim()
-                  ? "not-allowed"
-                  : "pointer",
-              opacity: issueAction.isPending || !reason.trim() ? 0.6 : 1,
+              background: "#ffffff",
+              borderColor: "oklch(0.85 0.1 78)",
+              borderLeftWidth: 3,
+              borderLeftColor: "oklch(0.55 0.2 78)",
+              boxShadow:
+                "0 8px 32px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.06)",
             }}
           >
-            <Send size={14} />
-            {issueAction.isPending
-              ? "Sending..."
-              : smsStatus === "sending"
-                ? "Sending SMS..."
-                : `Issue ${actionType} + SMS`}
-          </motion.button>
+            {/* Header row */}
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <div
+                  className="w-7 h-7 rounded-lg flex items-center justify-center"
+                  style={{
+                    background: "oklch(0.96 0.05 78)",
+                    border: "1px solid oklch(0.82 0.1 78)",
+                  }}
+                >
+                  <QrCode size={13} style={{ color: "oklch(0.52 0.22 78)" }} />
+                </div>
+                <div>
+                  <p
+                    className="font-display font-bold text-sm"
+                    style={{ color: "oklch(0.25 0.04 262)" }}
+                  >
+                    Scan to Pay via UPI
+                  </p>
+                  <p
+                    className="text-xs font-mono"
+                    style={{ color: "oklch(0.55 0.06 262)" }}
+                  >
+                    GPay · PhonePe · Paytm · Any UPI app
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowQR(false)}
+                data-ocid="consumers.action.qr_hide_button"
+                className="p-1.5 rounded-lg transition-smooth"
+                style={{
+                  background: "oklch(0.94 0.02 262)",
+                  color: "oklch(0.5 0.08 262)",
+                  cursor: "pointer",
+                }}
+                aria-label="Hide QR code"
+              >
+                <X size={13} />
+              </button>
+            </div>
+
+            {/* QR code image */}
+            <div className="flex flex-col items-center gap-3">
+              <div
+                className="rounded-xl overflow-hidden"
+                style={{
+                  padding: 8,
+                  background: "#ffffff",
+                  border: "1px solid oklch(0.88 0.04 262)",
+                  boxShadow: "0 2px 12px rgba(0,0,0,0.08)",
+                }}
+              >
+                <img
+                  src="/assets/upi-qr.jpg"
+                  alt="UPI QR Code — scan to pay"
+                  width={220}
+                  height={220}
+                  className="rounded-xl"
+                  style={{ display: "block", objectFit: "cover" }}
+                />
+              </div>
+
+              {/* Amount badge */}
+              <div
+                className="flex items-center gap-2 px-4 py-2 rounded-xl font-mono font-black text-lg"
+                style={{
+                  background: "oklch(0.96 0.05 78)",
+                  border: "1px solid oklch(0.82 0.12 78)",
+                  color: "oklch(0.45 0.22 78)",
+                }}
+              >
+                ₹{amount ? Number(amount).toLocaleString("en-IN") : "0"}
+              </div>
+
+              {/* Meter info */}
+              <div className="text-center w-full">
+                <p
+                  className="text-xs font-mono mb-2"
+                  style={{ color: "oklch(0.5 0.06 262)" }}
+                >
+                  Fine for Meter{" "}
+                  <span
+                    className="font-bold"
+                    style={{ color: "oklch(0.62 0.23 262)" }}
+                  >
+                    {profile.billId}
+                  </span>{" "}
+                  ·{" "}
+                  <span style={{ color: "oklch(0.5 0.08 262)" }}>
+                    {profile.ownerName}
+                  </span>
+                </p>
+                {/* UPI ID — prominent + copy hint */}
+                <button
+                  type="button"
+                  title="Click to copy UPI ID"
+                  onClick={() => {
+                    navigator.clipboard
+                      .writeText("abhishekkumar72611@okaxis")
+                      .then(() => {
+                        toast.success("UPI ID copied!");
+                      });
+                  }}
+                  className="group flex items-center justify-center gap-2 mx-auto px-4 py-2 rounded-xl border transition-smooth cursor-pointer"
+                  style={{
+                    background: "oklch(0.97 0.02 262)",
+                    borderColor: "oklch(0.86 0.06 262)",
+                  }}
+                  data-ocid="consumers.action.upi_copy_button"
+                >
+                  <span
+                    className="font-mono font-bold text-sm tracking-wide"
+                    style={{ color: "oklch(0.28 0.12 262)" }}
+                  >
+                    abhishekkumar72611@okaxis
+                  </span>
+                  <span
+                    className="text-xs font-mono opacity-50 group-hover:opacity-100 transition-smooth"
+                    style={{ color: "oklch(0.55 0.1 262)" }}
+                  >
+                    tap to copy
+                  </span>
+                </button>
+              </div>
+
+              {/* SMS sent badge */}
+              {smsStatus === "sent" && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono font-semibold"
+                  style={{
+                    background: "oklch(0.96 0.06 142)",
+                    border: "1px solid oklch(0.82 0.12 142)",
+                    color: "oklch(0.48 0.18 142)",
+                  }}
+                >
+                  <CheckCircle size={11} /> SMS Notification Sent ✓
+                </motion.div>
+              )}
+            </div>
+          </motion.div>
+        </div>
+
+        <div className="flex gap-3">
+          {!showQR ? (
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              onClick={handleSubmit}
+              disabled={issueAction.isPending || !reason.trim()}
+              data-ocid="consumers.action.confirm_button"
+              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold font-mono text-sm uppercase tracking-wider border transition-smooth"
+              style={{
+                background: c.bg,
+                borderColor: c.border,
+                color: c.text,
+                cursor:
+                  issueAction.isPending || !reason.trim()
+                    ? "not-allowed"
+                    : "pointer",
+                opacity: issueAction.isPending || !reason.trim() ? 0.6 : 1,
+              }}
+            >
+              <Send size={14} />
+              {issueAction.isPending
+                ? "Processing..."
+                : smsStatus === "sending"
+                  ? "Sending SMS..."
+                  : isFine
+                    ? "Issue Fine + SMS + Show QR"
+                    : `Issue ${actionType} + SMS`}
+            </motion.button>
+          ) : (
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              onClick={onClose}
+              data-ocid="consumers.action.done_button"
+              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold font-mono text-sm uppercase tracking-wider border transition-smooth"
+              style={{
+                background: "oklch(0.96 0.06 142)",
+                borderColor: "oklch(0.82 0.12 142)",
+                color: "oklch(0.48 0.18 142)",
+                cursor: "pointer",
+              }}
+            >
+              <CheckCircle size={14} /> Done
+            </motion.button>
+          )}
           <button
             type="button"
             onClick={onClose}
@@ -719,23 +1137,37 @@ function ConsumerTable({
   profiles,
   theftIds,
   isLoading,
-}: { profiles: ConsumerProfile[]; theftIds: Set<bigint>; isLoading: boolean }) {
+  onRefetch,
+}: {
+  profiles: ConsumerProfile[];
+  theftIds: Set<bigint>;
+  isLoading: boolean;
+  onRefetch?: () => void;
+}) {
   const [editTarget, setEditTarget] = useState<ConsumerProfile | null>(null);
   const [actionTarget, setActionTarget] = useState<{
     profile: ConsumerProfile;
     type: ActionType;
   } | null>(null);
 
-  if (isLoading) {
+  // Show spinner if loading AND no data yet — never show empty state during loading
+  if (isLoading && profiles.length === 0) {
     return (
       <div
-        className="flex justify-center py-12"
+        className="flex flex-col items-center justify-center py-16 rounded-2xl border gap-3"
         data-ocid="consumers.table.loading_state"
+        style={{
+          background: "oklch(var(--card))",
+          borderColor: "oklch(var(--border))",
+        }}
       >
         <div
-          className="w-7 h-7 rounded-full border-2 border-transparent animate-spin"
+          className="w-8 h-8 rounded-full border-2 border-transparent animate-spin"
           style={{ borderTopColor: "oklch(0.62 0.23 262)" }}
         />
+        <p className="text-xs font-mono text-muted-foreground">
+          Loading consumers...
+        </p>
       </div>
     );
   }
@@ -762,13 +1194,18 @@ function ConsumerTable({
     <>
       <AnimatePresence>
         {editTarget && (
-          <EditModal profile={editTarget} onClose={() => setEditTarget(null)} />
+          <EditModal
+            profile={editTarget}
+            onClose={() => setEditTarget(null)}
+            onUpdated={onRefetch}
+          />
         )}
         {actionTarget && (
           <ActionModal
             profile={actionTarget.profile}
             initialAction={actionTarget.type}
             onClose={() => setActionTarget(null)}
+            onActioned={onRefetch}
           />
         )}
       </AnimatePresence>
@@ -817,14 +1254,23 @@ function ConsumerTable({
                   <motion.tr
                     key={String(p.meterId)}
                     data-ocid={`consumers.registry.item.${i + 1}`}
-                    initial={{ opacity: 0, x: -8 }}
+                    initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: Math.min(i * 0.04, 0.4) }}
+                    transition={{
+                      delay: Math.min(i * 0.04, 0.4),
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
                     style={{
                       borderBottom: "1px solid oklch(var(--border))",
                       background: isTheft
-                        ? "oklch(0.985 0.015 25)"
+                        ? "linear-gradient(90deg, rgba(220,38,38,0.06), rgba(220,38,38,0.02))"
                         : "transparent",
+                      ...(isTheft
+                        ? {
+                            animation:
+                              "theft-row-glow 1.4s ease-in-out infinite",
+                          }
+                        : {}),
                     }}
                     className="hover:bg-muted/40 transition-smooth"
                   >
@@ -902,12 +1348,24 @@ function ConsumerTable({
                           type="button"
                           onClick={() => setEditTarget(p)}
                           data-ocid={`consumers.registry.edit_button.${i + 1}`}
-                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-smooth hover:bg-muted whitespace-nowrap"
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-glow whitespace-nowrap"
                           style={{
-                            borderColor: "oklch(0.85 0.08 262)",
-                            color: "oklch(0.62 0.23 262)",
-                            background: "oklch(0.97 0.02 262)",
+                            borderColor: "oklch(0.84 0.08 262)",
+                            color: "oklch(0.55 0.22 262)",
+                            background:
+                              "linear-gradient(135deg, oklch(0.97 0.02 262), oklch(0.95 0.04 270))",
                             cursor: "pointer",
+                          }}
+                          onMouseEnter={(e) => {
+                            (
+                              e.currentTarget as HTMLButtonElement
+                            ).style.boxShadow =
+                              "0 0 10px rgba(99,102,241,0.22)";
+                          }}
+                          onMouseLeave={(e) => {
+                            (
+                              e.currentTarget as HTMLButtonElement
+                            ).style.boxShadow = "none";
                           }}
                         >
                           <Edit3 size={10} /> Edit
@@ -921,12 +1379,23 @@ function ConsumerTable({
                             })
                           }
                           data-ocid={`consumers.registry.fine_button.${i + 1}`}
-                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-smooth whitespace-nowrap"
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-glow whitespace-nowrap"
                           style={{
-                            background: "oklch(0.96 0.05 78)",
-                            borderColor: "oklch(0.80 0.12 78)",
-                            color: "oklch(0.52 0.22 78)",
+                            background:
+                              "linear-gradient(135deg, oklch(0.96 0.05 78), oklch(0.94 0.07 72))",
+                            borderColor: "oklch(0.78 0.14 78)",
+                            color: "oklch(0.45 0.24 78)",
                             cursor: "pointer",
+                          }}
+                          onMouseEnter={(e) => {
+                            (
+                              e.currentTarget as HTMLButtonElement
+                            ).style.boxShadow = "0 0 12px rgba(202,138,4,0.3)";
+                          }}
+                          onMouseLeave={(e) => {
+                            (
+                              e.currentTarget as HTMLButtonElement
+                            ).style.boxShadow = "none";
                           }}
                         >
                           <Zap size={10} /> Fine
@@ -940,12 +1409,23 @@ function ConsumerTable({
                             })
                           }
                           data-ocid={`consumers.registry.warning_button.${i + 1}`}
-                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-smooth whitespace-nowrap"
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-glow whitespace-nowrap"
                           style={{
-                            background: "oklch(0.96 0.04 48)",
-                            borderColor: "oklch(0.80 0.12 48)",
-                            color: "oklch(0.52 0.20 48)",
+                            background:
+                              "linear-gradient(135deg, oklch(0.96 0.04 48), oklch(0.93 0.06 44))",
+                            borderColor: "oklch(0.78 0.14 48)",
+                            color: "oklch(0.45 0.22 48)",
                             cursor: "pointer",
+                          }}
+                          onMouseEnter={(e) => {
+                            (
+                              e.currentTarget as HTMLButtonElement
+                            ).style.boxShadow = "0 0 12px rgba(234,88,12,0.25)";
+                          }}
+                          onMouseLeave={(e) => {
+                            (
+                              e.currentTarget as HTMLButtonElement
+                            ).style.boxShadow = "none";
                           }}
                         >
                           <AlertTriangle size={10} /> Warn
@@ -959,12 +1439,23 @@ function ConsumerTable({
                             })
                           }
                           data-ocid={`consumers.registry.cutoff_button.${i + 1}`}
-                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-smooth whitespace-nowrap"
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-glow whitespace-nowrap"
                           style={{
-                            background: "oklch(0.97 0.03 25)",
-                            borderColor: "oklch(0.82 0.10 25)",
-                            color: "oklch(0.50 0.20 25)",
+                            background:
+                              "linear-gradient(135deg, oklch(0.97 0.03 25), oklch(0.95 0.05 20))",
+                            borderColor: "oklch(0.78 0.12 25)",
+                            color: "oklch(0.44 0.22 25)",
                             cursor: "pointer",
+                          }}
+                          onMouseEnter={(e) => {
+                            (
+                              e.currentTarget as HTMLButtonElement
+                            ).style.boxShadow = "0 0 12px rgba(220,38,38,0.3)";
+                          }}
+                          onMouseLeave={(e) => {
+                            (
+                              e.currentTarget as HTMLButtonElement
+                            ).style.boxShadow = "none";
                           }}
                         >
                           <X size={10} /> Cutoff
@@ -982,215 +1473,20 @@ function ConsumerTable({
   );
 }
 
-/* ─── Payment Collection Section ─────────────────────────── */
-function PaymentSection({ profiles }: { profiles: ConsumerProfile[] }) {
-  const [selectedBillId, setSelectedBillId] = useState("");
-  const [amountINR, setAmountINR] = useState("");
-  const [generatedSession, setGeneratedSession] =
-    useState<PaymentSession | null>(null);
-  const createPayment = useCreatePaymentSession();
-
-  async function handleGenerate() {
-    const profile = profiles.find((p) => p.billId === selectedBillId);
-    if (!profile) {
-      toast.error("Select a consumer");
-      return;
-    }
-    if (!amountINR || Number(amountINR) <= 0) {
-      toast.error("Enter a valid amount");
-      return;
-    }
-    const session = await createPayment.mutateAsync({
-      meterId: String(profile.meterId),
-      amountINR: Number(amountINR),
-      billId: profile.billId,
-      consumerName: profile.ownerName,
-    });
-    setGeneratedSession(session);
-  }
-
-  function copyLink() {
-    if (generatedSession) {
-      void navigator.clipboard.writeText(generatedSession.checkoutUrl);
-      toast.success("Payment link copied!");
-    }
-  }
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.1 }}
-      className="rounded-2xl border p-5"
-      style={{
-        background: "oklch(var(--card))",
-        borderColor: "oklch(0.85 0.1 78)",
-        borderLeftWidth: 3,
-        borderLeftColor: "oklch(0.55 0.2 78)",
-      }}
-      data-ocid="consumers.payment.section"
-    >
-      <div className="flex items-center gap-2 mb-4">
-        <div
-          className="w-8 h-8 rounded-lg flex items-center justify-center"
-          style={{
-            background: "oklch(0.96 0.05 78)",
-            border: "1px solid oklch(0.82 0.1 78)",
-          }}
-        >
-          <CreditCard size={14} style={{ color: "oklch(0.52 0.22 78)" }} />
-        </div>
-        <div>
-          <p className="font-display font-bold text-sm text-foreground">
-            Collect Fine Payment
-          </p>
-          <p className="text-xs text-muted-foreground font-mono">
-            GPay / UPI / Card via Stripe Checkout
-          </p>
-        </div>
-      </div>
-
-      <div className="grid sm:grid-cols-3 gap-3 mb-4">
-        <div>
-          <label
-            htmlFor="payment-consumer"
-            className="block text-xs font-mono uppercase tracking-wider mb-1.5 text-muted-foreground"
-          >
-            Select Consumer
-          </label>
-          <select
-            id="payment-consumer"
-            value={selectedBillId}
-            onChange={(e) => setSelectedBillId(e.target.value)}
-            data-ocid="consumers.payment.consumer_select"
-            className="w-full px-3 py-2.5 rounded-xl border bg-background text-sm text-foreground font-mono"
-            style={{ borderColor: "oklch(var(--border))", outline: "none" }}
-          >
-            <option value="">— Select consumer —</option>
-            {profiles.map((p) => (
-              <option key={String(p.meterId)} value={p.billId}>
-                {p.ownerName} ({p.billId})
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label
-            htmlFor="payment-amount"
-            className="block text-xs font-mono uppercase tracking-wider mb-1.5 text-muted-foreground"
-          >
-            Fine Amount (₹)
-          </label>
-          <input
-            id="payment-amount"
-            type="number"
-            value={amountINR}
-            onChange={(e) => setAmountINR(e.target.value)}
-            placeholder="e.g. 5000"
-            data-ocid="consumers.payment.amount_input"
-            className="w-full px-3 py-2.5 rounded-xl border bg-background text-sm text-foreground font-mono"
-            style={{ borderColor: "oklch(var(--border))", outline: "none" }}
-          />
-        </div>
-        <div className="flex items-end">
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.96 }}
-            onClick={handleGenerate}
-            disabled={createPayment.isPending || !selectedBillId || !amountINR}
-            data-ocid="consumers.payment.generate_button"
-            className="w-full py-2.5 rounded-xl font-bold font-mono text-xs uppercase tracking-wider border transition-smooth"
-            style={{
-              background: "oklch(0.96 0.05 78)",
-              borderColor: "oklch(0.80 0.12 78)",
-              color: "oklch(0.52 0.22 78)",
-              cursor: !selectedBillId || !amountINR ? "not-allowed" : "pointer",
-              opacity: !selectedBillId || !amountINR ? 0.6 : 1,
-            }}
-          >
-            {createPayment.isPending
-              ? "Generating..."
-              : "Generate Payment Link"}
-          </motion.button>
-        </div>
-      </div>
-
-      <AnimatePresence>
-        {generatedSession && (
-          <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0 }}
-            className="p-4 rounded-xl border"
-            style={{
-              background: "oklch(0.97 0.02 142)",
-              borderColor: "oklch(0.85 0.1 142)",
-            }}
-            data-ocid="consumers.payment.success_state"
-          >
-            <div className="flex items-center gap-2 mb-2">
-              <CheckCircle
-                size={14}
-                style={{ color: "oklch(0.48 0.18 142)" }}
-              />
-              <p
-                className="font-bold text-sm font-mono"
-                style={{ color: "oklch(0.48 0.18 142)" }}
-              >
-                GPay / UPI / Card Payment Link Ready
-              </p>
-            </div>
-            <p className="text-xs font-mono text-muted-foreground mb-1">
-              {generatedSession.consumerName} · ₹
-              {generatedSession.amountINR.toLocaleString("en-IN")}
-            </p>
-            <div
-              className="flex items-center gap-2 p-2.5 rounded-lg border bg-card"
-              style={{ borderColor: "oklch(var(--border))" }}
-            >
-              <span className="text-xs font-mono text-muted-foreground flex-1 truncate">
-                {generatedSession.checkoutUrl}
-              </span>
-              <button
-                type="button"
-                onClick={copyLink}
-                data-ocid="consumers.payment.copy_button"
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-smooth whitespace-nowrap"
-                style={{
-                  background: "oklch(0.95 0.04 262)",
-                  borderColor: "oklch(0.85 0.08 262)",
-                  color: "oklch(0.62 0.23 262)",
-                  cursor: "pointer",
-                }}
-              >
-                <ClipboardCopy size={11} /> Copy
-              </button>
-              <a
-                href={generatedSession.checkoutUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-ocid="consumers.payment.open_link"
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-smooth whitespace-nowrap"
-                style={{
-                  background: "oklch(0.96 0.05 78)",
-                  borderColor: "oklch(0.80 0.12 78)",
-                  color: "oklch(0.52 0.22 78)",
-                  textDecoration: "none",
-                }}
-              >
-                <ExternalLink size={11} /> Open
-              </a>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
-  );
-}
-
 /* ─── Notification History ────────────────────────────────── */
 function NotificationHistory() {
   const { data: notifs = [], isLoading } = useGetNotificationLog();
+  // Cap spinner at 3s max — never block UI forever
+  const [loadingCapped, setLoadingCapped] = useState(false);
+  useEffect(() => {
+    if (!isLoading) {
+      setLoadingCapped(false);
+      return;
+    }
+    const t = setTimeout(() => setLoadingCapped(true), 3000);
+    return () => clearTimeout(t);
+  }, [isLoading]);
+
   const sorted = [...notifs].sort(
     (a, b) => Number(b.timestamp) - Number(a.timestamp),
   );
@@ -1220,7 +1516,7 @@ function NotificationHistory() {
     });
   }
 
-  if (isLoading)
+  if (isLoading && !loadingCapped)
     return (
       <div
         className="flex justify-center py-12"
@@ -1348,169 +1644,34 @@ function NotificationHistory() {
   );
 }
 
-/* ─── Payment History ─────────────────────────────────────── */
-function PaymentHistory() {
-  const { data: sessions = [] } = useGetPaymentSessions();
-  const sorted = [...sessions].sort((a, b) => b.createdAt - a.createdAt);
-
-  function copyLink(url: string) {
-    void navigator.clipboard.writeText(url);
-    toast.success("Link copied!");
-  }
-
-  if (sorted.length === 0)
-    return (
-      <div
-        className="flex flex-col items-center py-16 rounded-2xl border"
-        data-ocid="consumers.payment_history.empty_state"
-        style={{
-          background: "oklch(var(--card))",
-          borderColor: "oklch(var(--border))",
-        }}
-      >
-        <CreditCard
-          size={36}
-          className="text-muted-foreground opacity-30 mb-3"
-        />
-        <p className="font-display font-semibold text-muted-foreground">
-          No payment links generated yet
-        </p>
-        <p className="text-sm text-muted-foreground mt-1 opacity-60">
-          Use the Payment Collector above to generate GPay/UPI links
-        </p>
-      </div>
-    );
-
-  return (
-    <div
-      className="rounded-2xl border overflow-hidden"
-      style={{
-        background: "oklch(var(--card))",
-        borderColor: "oklch(var(--border))",
-      }}
-    >
-      <div className="overflow-x-auto">
-        <table
-          className="w-full text-xs"
-          data-ocid="consumers.payment_history.table"
-        >
-          <thead>
-            <tr
-              style={{
-                borderBottom: "1px solid oklch(var(--border))",
-                background: "oklch(0.97 0.02 262)",
-              }}
-            >
-              {[
-                "Bill ID",
-                "Consumer",
-                "Amount",
-                "Status",
-                "Payment URL",
-                "Created At",
-              ].map((h) => (
-                <th
-                  key={h}
-                  className="text-left px-4 py-3 font-mono uppercase tracking-wider text-muted-foreground font-semibold whitespace-nowrap"
-                >
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map((s, i) => (
-              <motion.tr
-                key={s.id}
-                data-ocid={`consumers.payment_history.item.${i + 1}`}
-                initial={{ opacity: 0, x: -8 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: Math.min(i * 0.04, 0.3) }}
-                style={{ borderBottom: "1px solid oklch(var(--border))" }}
-                className="hover:bg-muted/30 transition-smooth"
-              >
-                <td
-                  className="px-4 py-3 font-mono font-semibold whitespace-nowrap"
-                  style={{ color: "oklch(0.62 0.23 262)" }}
-                >
-                  {s.billId}
-                </td>
-                <td className="px-4 py-3 font-semibold text-foreground whitespace-nowrap">
-                  {s.consumerName}
-                </td>
-                <td
-                  className="px-4 py-3 font-mono font-bold whitespace-nowrap"
-                  style={{ color: "oklch(0.52 0.22 78)" }}
-                >
-                  ₹{s.amountINR.toLocaleString("en-IN")}
-                </td>
-                <td className="px-4 py-3">
-                  <span
-                    className="px-2 py-0.5 rounded-full text-xs font-mono font-semibold whitespace-nowrap"
-                    style={{
-                      background:
-                        s.status === "paid"
-                          ? "oklch(0.96 0.04 142)"
-                          : s.status === "failed"
-                            ? "oklch(0.97 0.02 25)"
-                            : "oklch(0.97 0.03 78)",
-                      color:
-                        s.status === "paid"
-                          ? "oklch(0.48 0.18 142)"
-                          : s.status === "failed"
-                            ? "oklch(0.50 0.20 25)"
-                            : "oklch(0.6 0.18 78)",
-                      border: `1px solid ${s.status === "paid" ? "oklch(0.85 0.1 142)" : s.status === "failed" ? "oklch(0.82 0.10 25)" : "oklch(0.85 0.08 78)"}`,
-                    }}
-                  >
-                    {s.status}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-muted-foreground truncate max-w-[180px]">
-                      {s.checkoutUrl}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => copyLink(s.checkoutUrl)}
-                      data-ocid={`consumers.payment_history.copy_button.${i + 1}`}
-                      className="flex items-center gap-1 px-2 py-1 rounded-lg border transition-smooth whitespace-nowrap flex-shrink-0"
-                      style={{
-                        background: "oklch(0.95 0.04 262)",
-                        borderColor: "oklch(0.85 0.08 262)",
-                        color: "oklch(0.62 0.23 262)",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <ClipboardCopy size={10} /> Copy
-                    </button>
-                  </div>
-                </td>
-                <td className="px-4 py-3 font-mono text-muted-foreground whitespace-nowrap">
-                  {new Date(s.createdAt).toLocaleString("en-IN", {
-                    timeZone: "Asia/Kolkata",
-                    hour12: false,
-                  })}
-                </td>
-              </motion.tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
 /* ─── Main ConsumersPage ──────────────────────────────────── */
-type Tab = "registry" | "notifications" | "payments" | "actions";
+type Tab = "registry" | "notifications" | "actions";
 
 export function ConsumersPage() {
-  const { data: profiles = [], isLoading } = useConsumerProfiles();
+  const {
+    data: profiles = [],
+    isLoading,
+    forceRefresh,
+    actorFetching,
+  } = useConsumerProfiles();
   const { data: actions = [] } = useGetActionLog();
   const { gridStatus } = useGridStore();
   const [tab, setTab] = useState<Tab>("registry");
   const [search, setSearch] = useState("");
+  const [addModalOpen, setAddModalOpen] = useState(false);
+
+  // Safety net: fire forceRefresh once, 5s after actor is fully ready
+  // Handles edge cases where React Query silently cached empty data during init
+  const didFallbackRefresh = useRef(false);
+  useEffect(() => {
+    if (actorFetching) return;
+    const t = setTimeout(() => {
+      didFallbackRefresh.current = true;
+      forceRefresh();
+    }, 5000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actorFetching, forceRefresh]);
 
   const theftIds = new Set(
     gridStatus?.meters.filter((m) => m.theftDetected).map((m) => m.id) ?? [],
@@ -1530,36 +1691,71 @@ export function ConsumersPage() {
   const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
     { id: "registry", label: "Consumer Registry", icon: Users },
     { id: "notifications", label: "Notification History", icon: Phone },
-    { id: "payments", label: "Payment History", icon: CreditCard },
     { id: "actions", label: "Action Log", icon: ShieldCheck },
   ];
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto px-4 py-8">
+      {/* Mesh gradient background */}
+      <div
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 0,
+          pointerEvents: "none",
+          background:
+            "radial-gradient(ellipse 70% 50% at 15% 15%, rgba(99,102,241,0.035) 0%, transparent 70%), radial-gradient(ellipse 50% 40% at 85% 75%, rgba(34,211,238,0.025) 0%, transparent 70%)",
+        }}
+      />
+      {/* Add Consumer Modal */}
+      <AnimatePresence>
+        {addModalOpen && (
+          <AddConsumerModal
+            onClose={() => setAddModalOpen(false)}
+            onAdded={() => {
+              forceRefresh();
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 py-8">
         {/* Page Header */}
         <motion.div
-          initial={{ opacity: 0, y: -16 }}
+          initial={{ opacity: 0, y: -18 }}
           animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           className="mb-6"
         >
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
-              <h1 className="font-display font-black text-2xl text-foreground tracking-tight">
+              <h1
+                className="font-display font-black tracking-tight"
+                style={{
+                  fontSize: "clamp(22px, 3vw, 32px)",
+                  background:
+                    "linear-gradient(135deg, oklch(0.1 0.01 265) 0%, oklch(0.42 0.22 264) 100%)",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  backgroundClip: "text",
+                }}
+              >
                 Consumer Management
               </h1>
-              <p className="text-sm text-muted-foreground mt-0.5">
+              <p className="text-sm text-muted-foreground mt-1">
                 Register consumers · Issue fines/warnings · Send live SMS ·
-                Collect payments via GPay/UPI
+                Collect payments via UPI QR
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <div
                 className="flex items-center gap-2 px-3 py-1.5 rounded-xl font-mono text-xs font-semibold"
                 style={{
-                  background: "oklch(0.95 0.04 262)",
-                  border: "1px solid oklch(0.85 0.08 262)",
-                  color: "oklch(0.62 0.23 262)",
+                  background:
+                    "linear-gradient(135deg, oklch(0.95 0.04 262), oklch(0.93 0.06 270))",
+                  border: "1px solid oklch(0.84 0.08 262)",
+                  color: "oklch(0.55 0.22 262)",
+                  boxShadow: "0 0 8px rgba(99,102,241,0.1)",
                 }}
               >
                 <Users size={12} /> {profiles.length} consumers
@@ -1568,88 +1764,138 @@ export function ConsumersPage() {
                 <motion.div
                   animate={{ opacity: [1, 0.7, 1] }}
                   transition={{
-                    duration: 1.4,
+                    duration: 1.2,
                     repeat: Number.POSITIVE_INFINITY,
                   }}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl font-mono text-xs font-semibold"
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl font-mono text-xs font-semibold theft-indicator"
                   style={{
-                    background: "oklch(0.96 0.04 25)",
-                    border: "1px solid oklch(0.85 0.08 25)",
-                    color: "oklch(0.5 0.18 25)",
+                    background:
+                      "linear-gradient(135deg, rgba(220,38,38,0.1), rgba(220,38,38,0.05))",
+                    border: "1px solid rgba(220,38,38,0.4)",
+                    color: "#ef4444",
                   }}
                 >
                   <AlertTriangle size={12} /> {theftCount} theft detected
                 </motion.div>
               )}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.96 }}
+                whileHover={{ scale: 1.03 }}
+                onClick={() => setAddModalOpen(true)}
+                data-ocid="consumers.add_consumer_button"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl font-bold font-mono text-xs uppercase tracking-wider transition-smooth"
+                style={{
+                  background:
+                    "linear-gradient(135deg, oklch(0.55 0.22 142), oklch(0.48 0.2 148))",
+                  border: "1px solid oklch(0.45 0.2 142)",
+                  color: "white",
+                  cursor: "pointer",
+                  boxShadow:
+                    "0 0 16px rgba(22,163,74,0.25), 0 3px 8px rgba(0,0,0,0.1)",
+                }}
+              >
+                <Plus size={13} /> Add Consumer
+              </motion.button>
             </div>
           </div>
         </motion.div>
 
         {/* Stats */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.08 }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6"
+          transition={{ delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+          className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6"
         >
           {[
             {
               label: "Total Consumers",
               value: profiles.length,
               icon: Users,
-              color: "oklch(0.62 0.23 262)",
-              bg: "oklch(0.95 0.04 262)",
-              border: "oklch(0.85 0.08 262)",
+              color: "oklch(0.55 0.22 262)",
+              bg: "linear-gradient(135deg, oklch(0.96 0.04 262), oklch(0.93 0.06 270))",
+              border: "oklch(0.84 0.08 262)",
+              glow: "rgba(99,102,241,0.14)",
             },
             {
               label: "Theft Detected",
               value: theftCount,
               icon: AlertTriangle,
-              color: "oklch(0.5 0.18 25)",
-              bg: "oklch(0.96 0.04 25)",
-              border: "oklch(0.85 0.08 25)",
+              color: theftCount > 0 ? "#ef4444" : "oklch(0.5 0.18 25)",
+              bg:
+                theftCount > 0
+                  ? "linear-gradient(135deg, rgba(220,38,38,0.08), rgba(220,38,38,0.04))"
+                  : "linear-gradient(135deg, oklch(0.97 0.02 25), oklch(0.95 0.04 20))",
+              border:
+                theftCount > 0 ? "rgba(220,38,38,0.4)" : "oklch(0.85 0.08 25)",
+              glow: theftCount > 0 ? "rgba(220,38,38,0.18)" : "transparent",
             },
             {
               label: "Actions Issued",
               value: actions.length,
               icon: ShieldCheck,
-              color: "oklch(0.55 0.2 290)",
-              bg: "oklch(0.95 0.04 290)",
-              border: "oklch(0.85 0.08 290)",
+              color: "oklch(0.52 0.22 290)",
+              bg: "linear-gradient(135deg, oklch(0.96 0.04 290), oklch(0.93 0.06 284))",
+              border: "oklch(0.84 0.08 290)",
+              glow: "rgba(139,92,246,0.14)",
             },
-            {
-              label: "Payment Ready",
-              value: "GPay / UPI",
-              icon: CreditCard,
-              color: "oklch(0.48 0.18 142)",
-              bg: "oklch(0.96 0.04 142)",
-              border: "oklch(0.85 0.1 142)",
-            },
-          ].map(({ label, value, icon: Icon, color, bg, border }) => (
+          ].map(({ label, value, icon: Icon, color, bg, border, glow }) => (
             <div
               key={label}
-              className="rounded-xl p-4 border"
+              className="rounded-2xl p-4 border relative overflow-hidden group"
               style={{
                 background: bg,
                 borderColor: border,
                 borderLeftWidth: 3,
                 borderLeftColor: color,
+                boxShadow: `0 2px 12px ${glow}`,
+                transition: "all 0.3s cubic-bezier(0.4,0,0.2,1)",
+              }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLDivElement).style.transform =
+                  "translateY(-2px)";
+                (e.currentTarget as HTMLDivElement).style.boxShadow =
+                  `0 8px 28px ${glow}`;
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLDivElement).style.transform = "none";
+                (e.currentTarget as HTMLDivElement).style.boxShadow =
+                  `0 2px 12px ${glow}`;
               }}
             >
-              <div className="flex items-center justify-between mb-2">
+              <div
+                className="absolute inset-0 rounded-2xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                style={{
+                  background:
+                    "linear-gradient(135deg, rgba(255,255,255,0.45) 0%, transparent 60%)",
+                }}
+              />
+              <div className="flex items-center justify-between mb-2 relative">
                 <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
                   {label}
                 </span>
-                <Icon size={14} style={{ color }} />
+                <div
+                  className="p-1.5 rounded-lg"
+                  style={{ background: "rgba(255,255,255,0.7)" }}
+                >
+                  <Icon size={13} style={{ color }} />
+                </div>
               </div>
-              <p className="text-xl font-display font-black" style={{ color }}>
+              <motion.p
+                initial={{ scale: 0.85, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ delay: 0.1, duration: 0.4 }}
+                className="text-2xl font-display font-black relative"
+                style={{ color }}
+              >
                 {value}
-              </p>
+              </motion.p>
             </div>
           ))}
         </motion.div>
 
-        {/* API Config */}
+        {/* SMS Config */}
         <ApiConfigSection />
 
         {/* Tabs */}
@@ -1706,34 +1952,57 @@ export function ConsumersPage() {
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.2 }}
             >
-              {/* Search */}
-              <div className="relative mb-4" style={{ maxWidth: 400 }}>
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
-                  <Zap size={13} />
-                </span>
-                <input
-                  type="text"
-                  placeholder="Search by name, bill ID, or mobile..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  data-ocid="consumers.search_input"
-                  className="w-full pl-9 pr-4 py-2.5 rounded-xl border bg-card text-sm text-foreground font-mono"
+              {/* Search + Refresh */}
+              <div
+                className="flex items-center gap-2 mb-4"
+                style={{ maxWidth: 460 }}
+              >
+                <div className="relative flex-1">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
+                    <Zap size={13} />
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Search by name, bill ID, or mobile..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    data-ocid="consumers.search_input"
+                    className="w-full pl-9 pr-4 py-2.5 rounded-xl border bg-card text-sm text-foreground font-mono"
+                    style={{
+                      borderColor: "oklch(var(--border))",
+                      outline: "none",
+                    }}
+                  />
+                </div>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.93 }}
+                  onClick={forceRefresh}
+                  data-ocid="consumers.refresh_button"
+                  title="Refresh consumer list"
+                  aria-label="Refresh consumer list"
+                  className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-mono font-semibold transition-smooth"
                   style={{
-                    borderColor: "oklch(var(--border))",
-                    outline: "none",
+                    background: "oklch(0.95 0.04 262)",
+                    borderColor: "oklch(0.84 0.08 262)",
+                    color: "oklch(0.55 0.22 262)",
+                    cursor: "pointer",
+                    flexShrink: 0,
                   }}
-                />
+                >
+                  <RefreshCw
+                    size={12}
+                    className={isLoading ? "animate-spin" : ""}
+                  />
+                  Refresh
+                </motion.button>
               </div>
               <ConsumerTable
                 profiles={filtered}
                 theftIds={theftIds}
                 isLoading={isLoading}
+                onRefetch={forceRefresh}
               />
-
-              {/* Payment Section below table */}
-              <div className="mt-6">
-                <PaymentSection profiles={profiles} />
-              </div>
             </motion.div>
           )}
 
@@ -1746,18 +2015,6 @@ export function ConsumersPage() {
               transition={{ duration: 0.2 }}
             >
               <NotificationHistory />
-            </motion.div>
-          )}
-
-          {tab === "payments" && (
-            <motion.div
-              key="payments"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-            >
-              <PaymentHistory />
             </motion.div>
           )}
 

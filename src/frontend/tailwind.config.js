@@ -10,9 +10,7 @@ export default {
     container: {
       center: true,
       padding: "2rem",
-      screens: {
-        "2xl": "1400px",
-      },
+      screens: { "2xl": "1400px" },
     },
     extend: {
       colors: {
@@ -40,6 +38,10 @@ export default {
         accent: {
           DEFAULT: "oklch(var(--accent) / <alpha-value>)",
           foreground: "oklch(var(--accent-foreground))",
+        },
+        ai: {
+          DEFAULT: "oklch(var(--ai) / <alpha-value>)",
+          foreground: "oklch(var(--ai-foreground))",
         },
         popover: {
           DEFAULT: "oklch(var(--popover))",
@@ -78,12 +80,27 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       boxShadow: {
-        xs: "0 1px 3px 0 rgba(0,0,0,0.08)",
-        sm: "0 2px 4px 0 rgba(0,0,0,0.06)",
-        md: "0 4px 8px 0 rgba(0,0,0,0.1)",
-        "accent-glow": "0 0 12px rgba(0, 148, 255, 0.2)",
-        "accent-focus": "0 0 20px rgba(0, 148, 255, 0.3)",
-        "alert-glow": "0 0 12px rgba(239, 68, 68, 0.3)",
+        xs: "0 1px 2px 0 rgba(0,0,0,0.05)",
+        sm: "0 2px 3px 0 rgba(0,0,0,0.04)",
+        md: "0 4px 6px 0 rgba(0,0,0,0.06)",
+        "glow-subtle":
+          "0 0 8px rgba(99, 102, 241, 0.1), 0 2px 4px rgba(0,0,0,0.04)",
+        "glow-primary":
+          "0 0 16px rgba(99, 102, 241, 0.28), 0 0 32px rgba(99, 102, 241, 0.14)",
+        "glow-accent":
+          "0 0 20px rgba(168, 85, 247, 0.32), 0 0 40px rgba(168, 85, 247, 0.16)",
+        "glow-theft":
+          "0 0 20px rgba(220, 38, 38, 0.45), 0 0 50px rgba(220, 38, 38, 0.22)",
+        "glow-theft-intense":
+          "0 0 32px rgba(220, 38, 38, 0.65), 0 0 64px rgba(220, 38, 38, 0.32)",
+        "glow-cyan":
+          "0 0 16px rgba(6, 182, 212, 0.28), 0 0 32px rgba(6, 182, 212, 0.12)",
+        "glow-ai":
+          "0 0 16px rgba(168, 85, 247, 0.28), 0 0 32px rgba(168, 85, 247, 0.12)",
+        "card-lift":
+          "0 8px 32px rgba(99, 102, 241, 0.1), 0 2px 8px rgba(0,0,0,0.06)",
+        "card-hover":
+          "0 16px 48px rgba(99, 102, 241, 0.18), 0 4px 16px rgba(0,0,0,0.08)",
       },
       keyframes: {
         "accordion-down": {
@@ -94,25 +111,73 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
-        "accent-pulse": {
-          "0%, 100%": { boxShadow: "0 0 12px rgba(0, 148, 255, 0.2)" },
-          "50%": { boxShadow: "0 0 20px rgba(0, 148, 255, 0.4)" },
+        "glow-pulse": {
+          "0%, 100%": {
+            boxShadow:
+              "0 0 16px rgba(99,102,241,0.28), 0 0 32px rgba(99,102,241,0.14)",
+          },
+          "50%": {
+            boxShadow:
+              "0 0 28px rgba(99,102,241,0.52), 0 0 56px rgba(99,102,241,0.24)",
+          },
         },
-        "alert-pulse": {
-          "0%, 100%": { boxShadow: "0 0 12px rgba(239, 68, 68, 0.3)" },
-          "50%": { boxShadow: "0 0 20px rgba(239, 68, 68, 0.5)" },
+        "theft-alert": {
+          "0%, 100%": {
+            boxShadow:
+              "0 0 20px rgba(220,38,38,0.45), 0 0 50px rgba(220,38,38,0.22)",
+          },
+          "50%": {
+            boxShadow:
+              "0 0 36px rgba(220,38,38,0.75), 0 0 72px rgba(220,38,38,0.36)",
+          },
         },
         "slide-in": {
-          "0%": { transform: "translateY(8px)", opacity: "0" },
+          "0%": { transform: "translateY(10px)", opacity: "0" },
           "100%": { transform: "translateY(0px)", opacity: "1" },
+        },
+        "float-subtle": {
+          "0%, 100%": { transform: "translateY(0px)" },
+          "50%": { transform: "translateY(-7px)" },
+        },
+        "theft-border": {
+          "0%, 100%": { borderColor: "rgba(220,38,38,0.3)" },
+          "50%": { borderColor: "rgba(220,38,38,0.75)" },
+        },
+        shimmer: {
+          "0%": { backgroundPosition: "-200% 0" },
+          "100%": { backgroundPosition: "200% 0" },
+        },
+        "ai-pulse": {
+          "0%, 100%": {
+            boxShadow:
+              "0 0 12px rgba(168,85,247,0.2), 0 0 24px rgba(168,85,247,0.1)",
+          },
+          "50%": {
+            boxShadow:
+              "0 0 24px rgba(168,85,247,0.4), 0 0 48px rgba(168,85,247,0.2)",
+          },
+        },
+        "pattern-flow": {
+          "0%": { strokeDashoffset: "1000" },
+          "100%": { strokeDashoffset: "0" },
+        },
+        "confidence-fill": {
+          "from": { width: "0", opacity: "0.5" },
+          "to": { width: "100%", opacity: "1" },
         },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        "accent-pulse": "accent-pulse 2s ease-in-out infinite",
-        "alert-pulse": "alert-pulse 0.8s ease-in-out infinite",
-        "slide-in": "slide-in 0.3s ease-out",
+        "glow-pulse": "glow-pulse 2s ease-in-out infinite",
+        "theft-alert": "theft-alert 0.6s ease-in-out infinite",
+        "slide-in": "slide-in 0.35s ease-out",
+        "float-subtle": "float-subtle 3s ease-in-out infinite",
+        "theft-border": "theft-border 0.8s ease-in-out infinite",
+        shimmer: "shimmer 2.5s linear infinite",
+        "ai-pulse": "ai-pulse 2s ease-in-out infinite",
+        "pattern-flow": "pattern-flow 3s ease-in-out infinite",
+        "confidence-fill": "confidence-fill 2.5s cubic-bezier(0.4, 0, 0.2, 1)",
       },
     },
   },

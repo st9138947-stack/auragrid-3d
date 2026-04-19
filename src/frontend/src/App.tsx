@@ -6,8 +6,10 @@ import {
 } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { Layout } from "./components/Layout";
+import { AiMonitorPage } from "./pages/AiMonitorPage";
 import { AlertsPage } from "./pages/AlertsPage";
 import { ConsumersPage } from "./pages/ConsumersPage";
+import { MeterTamperingPage } from "./pages/MeterTamperingPage";
 import { OverviewPage } from "./pages/OverviewPage";
 
 /* ── Root route — wraps all pages in Layout ── */
@@ -33,10 +35,24 @@ const consumersRoute = createRoute({
   component: ConsumersPage,
 });
 
+const aiMonitorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ai-monitor",
+  component: AiMonitorPage,
+});
+
+const meterTamperingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/meter-tampering",
+  component: MeterTamperingPage,
+});
+
 const routeTree = rootRoute.addChildren([
   overviewRoute,
   alertsRoute,
   consumersRoute,
+  aiMonitorRoute,
+  meterTamperingRoute,
 ]);
 
 const router = createRouter({ routeTree });

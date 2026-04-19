@@ -1,6 +1,6 @@
 import { useActor } from "@caffeineai/core-infrastructure";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import { createActor } from "../backend";
 import { ActionType, NotifType } from "../backend";
 import type {
@@ -8,19 +8,51 @@ import type {
   ConsumerProfile,
   NotificationRecord,
 } from "../backend";
-import type { PaymentSession } from "../types/consumer";
 
 export function useConsumerProfiles() {
-  const { actor, isFetching } = useActor(createActor);
-  return useQuery<ConsumerProfile[]>({
+  const { actor, isFetching: actorFetching } = useActor(createActor);
+  const queryClient = useQueryClient();
+  // Track whether we've already fired the initial forceRefresh on actor ready
+  const didBootRefresh = useRef(false);
+
+  const query = useQuery<ConsumerProfile[]>({
     queryKey: ["consumerProfiles"],
     queryFn: async () => {
-      if (!actor) return [];
-      return actor.getConsumerProfiles();
+      if (!actor) throw new Error("Actor not ready");
+      const result = await actor.getConsumerProfiles();
+      return result ?? [];
     },
+    // Only run when actor is fully initialised — prevents a premature [] response
+    // that shows "No consumers registered yet" before the actor is ready
+    enabled: !!actor && !actorFetching,
     refetchInterval: 3000,
-    enabled: !!actor && !isFetching,
+    retry: 5,
+    retryDelay: 2000,
+    staleTime: 0,
+    // Keep previous data while refetching to avoid flashing empty state
+    placeholderData: (prev) => prev,
   });
+
+  function forceRefresh() {
+    void queryClient.invalidateQueries({ queryKey: ["consumerProfiles"] });
+    void queryClient.refetchQueries({ queryKey: ["consumerProfiles"] });
+  }
+
+  // Safety net: when actor becomes ready after init delay, fire one forceRefresh
+  // This covers race conditions where query ran before actor was truly ready
+  useEffect(() => {
+    if (actor && !actorFetching && !didBootRefresh.current) {
+      didBootRefresh.current = true;
+      queryClient.invalidateQueries({ queryKey: ["consumerProfiles"] });
+      queryClient.refetchQueries({ queryKey: ["consumerProfiles"] });
+    }
+  }, [actor, actorFetching, queryClient]);
+
+  // isLoading = true while: actor is still resolving OR query hasn't returned data yet
+  const isLoading =
+    actorFetching || !actor || query.isLoading || query.isFetching;
+
+  return { ...query, isLoading, forceRefresh, actorFetching };
 }
 
 export function useUpdateConsumerProfile() {
@@ -44,8 +76,10 @@ export function useUpdateConsumerProfile() {
         params.billId,
       );
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["consumerProfiles"] });
+    onSuccess: async () => {
+      // invalidate marks stale, refetch forces immediate network re-fetch
+      await queryClient.invalidateQueries({ queryKey: ["consumerProfiles"] });
+      await queryClient.refetchQueries({ queryKey: ["consumerProfiles"] });
     },
   });
 }
@@ -69,20 +103,28 @@ export function useSendNotification() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["notificationLog"] });
+      void queryClient.refetchQueries({ queryKey: ["notificationLog"] });
     },
   });
 }
 
 export function useGetNotificationLog() {
-  const { actor, isFetching } = useActor(createActor);
+  const { actor } = useActor(createActor);
   return useQuery<NotificationRecord[]>({
     queryKey: ["notificationLog"],
     queryFn: async () => {
       if (!actor) return [];
-      return actor.getNotificationLog();
+      try {
+        const result = await actor.getNotificationLog();
+        return result ?? [];
+      } catch {
+        return [];
+      }
     },
     refetchInterval: 3000,
-    enabled: !!actor && !isFetching,
+    enabled: !!actor,
+    placeholderData: (prev) => prev,
+    staleTime: 0,
   });
 }
 
@@ -108,63 +150,29 @@ export function useIssueAction() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["actionLog"] });
       void queryClient.invalidateQueries({ queryKey: ["notificationLog"] });
+      void queryClient.refetchQueries({ queryKey: ["actionLog"] });
+      void queryClient.refetchQueries({ queryKey: ["notificationLog"] });
     },
   });
 }
 
 export function useGetActionLog() {
-  const { actor, isFetching } = useActor(createActor);
+  const { actor } = useActor(createActor);
   return useQuery<ActionRecord[]>({
     queryKey: ["actionLog"],
     queryFn: async () => {
       if (!actor) return [];
-      return actor.getActionLog();
+      try {
+        const result = await actor.getActionLog();
+        return result ?? [];
+      } catch {
+        return [];
+      }
     },
     refetchInterval: 3000,
-    enabled: !!actor && !isFetching,
-  });
-}
-
-/* ── Payment Sessions (frontend-local store) ── */
-const _paymentSessions: PaymentSession[] = [];
-
-export function useGetPaymentSessions() {
-  return useQuery<PaymentSession[]>({
-    queryKey: ["paymentSessions"],
-    queryFn: async () => [..._paymentSessions],
-    refetchInterval: 5000,
-  });
-}
-
-export function useCreatePaymentSession() {
-  const queryClient = useQueryClient();
-  const [counter, setCounter] = useState(0);
-
-  return useMutation({
-    mutationFn: async (params: {
-      meterId: string;
-      amountINR: number;
-      billId: string;
-      consumerName: string;
-    }) => {
-      // Simulate Stripe checkout session creation
-      const session: PaymentSession = {
-        id: `ps_${Date.now()}_${counter}`,
-        meterId: params.meterId,
-        billId: params.billId,
-        consumerName: params.consumerName,
-        amountINR: params.amountINR,
-        checkoutUrl: `https://checkout.stripe.com/pay/demo_${params.billId}_${params.amountINR}`,
-        createdAt: Date.now(),
-        status: "pending",
-      };
-      _paymentSessions.unshift(session);
-      setCounter((c) => c + 1);
-      return session;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["paymentSessions"] });
-    },
+    enabled: !!actor,
+    placeholderData: (prev) => prev,
+    staleTime: 0,
   });
 }
 
@@ -174,16 +182,6 @@ export function useSetFast2SmsApiKey() {
     mutationFn: async (apiKey: string) => {
       if (!actor) throw new Error("Actor not ready");
       return actor.setFast2SmsApiKey(apiKey);
-    },
-  });
-}
-
-export function useSetStripeSecretKey() {
-  const { actor } = useActor(createActor);
-  return useMutation({
-    mutationFn: async (secretKey: string) => {
-      if (!actor) throw new Error("Actor not ready");
-      return actor.setStripeSecretKey(secretKey);
     },
   });
 }

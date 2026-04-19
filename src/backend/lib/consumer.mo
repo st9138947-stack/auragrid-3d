@@ -1,19 +1,20 @@
 import Types "../types/consumer";
+import Map "mo:core/Map";
 import List "mo:core/List";
 import Time "mo:core/Time";
 
 module {
-  /// Returns all consumer profiles as a shared array.
+  /// Returns all consumer profiles from the Map as a shared array.
   public func getProfiles(
-    profiles : List.List<Types.ConsumerProfile>
+    profiles : Map.Map<Nat, Types.ConsumerProfile>
   ) : [Types.ConsumerProfile] {
-    profiles.toArray();
+    profiles.values().toArray();
   };
 
   /// Updates or inserts a consumer profile for the given meterId.
-  /// Returns the updated profile.
+  /// Returns the upserted profile.
   public func upsertProfile(
-    profiles : List.List<Types.ConsumerProfile>,
+    profiles : Map.Map<Nat, Types.ConsumerProfile>,
     meterId : Nat,
     ownerName : Text,
     mobileNumber : Text,
@@ -27,16 +28,7 @@ module {
       email = email;
       billId = billId;
     };
-    var found = false;
-    profiles.mapInPlace(func(p) {
-      if (p.meterId == meterId) {
-        found := true;
-        updated;
-      } else { p };
-    });
-    if (not found) {
-      profiles.add(updated);
-    };
+    profiles.add(meterId, updated);
     updated;
   };
 
@@ -154,50 +146,19 @@ module {
     actions.toArray();
   };
 
-  /// Adds a payment session record. Returns the assigned id.
-  public func addPaymentSession(
-    sessions : List.List<Types.PaymentSession>,
-    nextId : Nat,
-    meterId : Nat,
-    billId : Text,
-    ownerName : Text,
-    amountINR : Nat,
-    checkoutUrl : Text,
-  ) : Nat {
-    let record : Types.PaymentSession = {
-      id = nextId;
-      meterId = meterId;
-      billId = billId;
-      ownerName = ownerName;
-      amountINR = amountINR;
-      checkoutUrl = checkoutUrl;
-      status = #Pending;
-      timestamp = Time.now();
-    };
-    sessions.add(record);
-    nextId;
-  };
-
-  /// Returns all payment sessions as a shared array.
-  public func getPaymentSessionsList(
-    sessions : List.List<Types.PaymentSession>
-  ) : [Types.PaymentSession] {
-    sessions.toArray();
-  };
-
   /// Returns the seed consumer profiles for 10 Chandigarh sector meters.
-  public func seedProfiles() : [Types.ConsumerProfile] {
+  public func seedProfiles() : [(Nat, Types.ConsumerProfile)] {
     [
-      { meterId = 0; ownerName = "Rajesh Kumar";   mobileNumber = "+919876543210"; email = "rajesh.kumar@gmail.com";   billId = "CHD-SEC7-001"  },
-      { meterId = 1; ownerName = "Priya Sharma";   mobileNumber = "+919765432109"; email = "priya.sharma@yahoo.com";   billId = "CHD-SEC11-002" },
-      { meterId = 2; ownerName = "Amit Singh";     mobileNumber = "+919654321098"; email = "amit.singh@outlook.com";   billId = "CHD-SEC15-003" },
-      { meterId = 3; ownerName = "Sunita Verma";   mobileNumber = "+919543210987"; email = "sunita.verma@gmail.com";   billId = "CHD-SEC17-004" },
-      { meterId = 4; ownerName = "Vikram Patel";   mobileNumber = "+919432109876"; email = "vikram.patel@gmail.com";   billId = "CHD-SEC21-005" },
-      { meterId = 5; ownerName = "Meena Devi";     mobileNumber = "+919321098765"; email = "meena.devi@yahoo.com";     billId = "CHD-SEC22-006" },
-      { meterId = 6; ownerName = "Suresh Gupta";   mobileNumber = "+919210987654"; email = "suresh.gupta@gmail.com";   billId = "CHD-SEC34-007" },
-      { meterId = 7; ownerName = "Kavita Yadav";   mobileNumber = "+919109876543"; email = "kavita.yadav@outlook.com"; billId = "CHD-SEC43-008" },
-      { meterId = 8; ownerName = "Harpreet Singh"; mobileNumber = "+918998765432"; email = "harpreet.singh@gmail.com"; billId = "CHD-IND1-009"  },
-      { meterId = 9; ownerName = "Gurpreet Kaur";  mobileNumber = "+918887654321"; email = "gurpreet.kaur@yahoo.com";  billId = "MOH-IT-010"    },
+      (0, { meterId = 0; ownerName = "Rajesh Kumar";   mobileNumber = "+919876543210"; email = "rajesh.kumar@gmail.com";   billId = "CHD-SEC7-001"  }),
+      (1, { meterId = 1; ownerName = "Priya Sharma";   mobileNumber = "+919765432109"; email = "priya.sharma@yahoo.com";   billId = "CHD-SEC11-002" }),
+      (2, { meterId = 2; ownerName = "Amit Singh";     mobileNumber = "+919654321098"; email = "amit.singh@outlook.com";   billId = "CHD-SEC15-003" }),
+      (3, { meterId = 3; ownerName = "Sunita Verma";   mobileNumber = "+919543210987"; email = "sunita.verma@gmail.com";   billId = "CHD-SEC17-004" }),
+      (4, { meterId = 4; ownerName = "Vikram Patel";   mobileNumber = "+919432109876"; email = "vikram.patel@gmail.com";   billId = "CHD-SEC21-005" }),
+      (5, { meterId = 5; ownerName = "Meena Devi";     mobileNumber = "+919321098765"; email = "meena.devi@yahoo.com";     billId = "CHD-SEC22-006" }),
+      (6, { meterId = 6; ownerName = "Suresh Gupta";   mobileNumber = "+919210987654"; email = "suresh.gupta@gmail.com";   billId = "CHD-SEC34-007" }),
+      (7, { meterId = 7; ownerName = "Kavita Yadav";   mobileNumber = "+919109876543"; email = "kavita.yadav@outlook.com"; billId = "CHD-SEC43-008" }),
+      (8, { meterId = 8; ownerName = "Harpreet Singh"; mobileNumber = "+918998765432"; email = "harpreet.singh@gmail.com"; billId = "CHD-IND1-009"  }),
+      (9, { meterId = 9; ownerName = "Gurpreet Kaur";  mobileNumber = "+918887654321"; email = "gurpreet.kaur@yahoo.com";  billId = "MOH-IT-010"    }),
     ];
   };
 };

@@ -5,23 +5,6 @@ type TransformerData =
    supplyTotal: float64;
  };
 type Timestamp = int;
-type PaymentStatus = 
- variant {
-   Cancelled;
-   Pending;
-   Success;
- };
-type PaymentSession = 
- record {
-   amountINR: nat;
-   billId: text;
-   checkoutUrl: text;
-   id: nat;
-   meterId: nat;
-   ownerName: text;
-   status: PaymentStatus;
-   timestamp: Timestamp;
- };
 type NotificationRecord = 
  record {
    email: text;
@@ -91,19 +74,15 @@ type ActionRecord =
    timestamp: Timestamp;
  };
 service : {
-  createPaymentSession: (meterId: nat, amountINR: nat, billId: text) ->
-   (text);
   getActionLog: () -> (vec ActionRecord) query;
   getConsumerProfiles: () -> (vec ConsumerProfile) query;
   getGridStatus: () -> (GridStatus) query;
   getNotificationLog: () -> (vec NotificationRecord) query;
-  getPaymentSessions: () -> (vec PaymentSession) query;
   issueAction: (meterId: nat, actionType: ActionType, amount: opt float64,
    reason: text) -> (nat);
   sendNotification: (meterId: nat, notifType: NotifType, message: text) ->
    (nat);
   setFast2SmsApiKey: (apiKey: text) -> ();
-  setStripeSecretKey: (secretKey: text) -> ();
   setTheftDemo: (enabled: bool) -> ();
   tick: () -> ();
   updateConsumerProfile: (meterId: nat, ownerName: text, mobileNumber: 

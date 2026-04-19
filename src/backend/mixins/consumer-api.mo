@@ -1,27 +1,19 @@
 import ConsumerTypes "../types/consumer";
 import ConsumerLib "../lib/consumer";
+import Map "mo:core/Map";
 import List "mo:core/List";
-import Iter "mo:core/Iter";
-import Text "mo:core/Text";
-import Char "mo:core/Char";
-import Nat8 "mo:core/Nat8";
-import Nat32 "mo:core/Nat32";
-import Blob "mo:core/Blob";
 import Runtime "mo:core/Runtime";
 
 mixin (
-  consumerProfiles : List.List<ConsumerTypes.ConsumerProfile>,
+  consumerProfiles : Map.Map<Nat, ConsumerTypes.ConsumerProfile>,
   notifications : List.List<ConsumerTypes.NotificationRecord>,
-  actions : List.List<ConsumerTypes.ActionRecord>,
-  paymentSessions : List.List<ConsumerTypes.PaymentSession>
+  actions : List.List<ConsumerTypes.ActionRecord>
 ) {
   var nextNotifId : Nat = 0;
   var nextActionId : Nat = 0;
-  var nextPaymentId : Nat = 0;
 
   // ── Configurable API keys (set at runtime before demo) ───────────────────
   var fast2SmsApiKey : Text = "";
-  var stripeSecretKey : Text = "";
 
   // ── IC management canister for HTTP outcalls ──────────────────────────────
   let ic = actor "aaaaa-aa" : actor {
@@ -43,7 +35,6 @@ mixin (
   func stripCountryCode(mobile : Text) : Text {
     let raw = mobile.replace(#text "+", "").replace(#text "-", "").replace(#text " ", "");
     if (raw.size() > 10) {
-      // drop everything except last 10 chars
       var result = "";
       var idx = 0;
       let start = raw.size() - 10 : Nat;
@@ -106,36 +97,6 @@ mixin (
     if (high < 16) { hexChars[high] # hexChars[low] } else { "XX" };
   };
 
-  // ── Private: minimal Base64 encoder for Stripe Basic Auth ────────────────
-  func base64Encode(input : Text) : Text {
-    let b64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let b64arr = b64.toArray();
-    let bytes = input.encodeUtf8().toArray();
-    var result = "";
-    var i = 0;
-    let len = bytes.size();
-    while (i < len) {
-      let b0 = bytes[i].toNat();
-      let b1 = if (i + 1 < len) { bytes[i + 1].toNat() } else { 0 };
-      let b2 = if (i + 2 < len) { bytes[i + 2].toNat() } else { 0 };
-      // 4 base64 chars from 3 bytes
-      result := result # b64arr[b0 / 4].toText();
-      result := result # b64arr[((b0 % 4) * 16) + (b1 / 16)].toText();
-      if (i + 1 < len) {
-        result := result # b64arr[((b1 % 16) * 4) + (b2 / 64)].toText();
-      } else {
-        result := result # "=";
-      };
-      if (i + 2 < len) {
-        result := result # b64arr[b2 % 64].toText();
-      } else {
-        result := result # "=";
-      };
-      i += 3;
-    };
-    result;
-  };
-
   // ── Private: send real SMS via Fast2SMS bulkV2 API ────────────────────────
   func sendFast2Sms(mobileNumber : Text, message : Text) : async ConsumerTypes.NotifStatus {
     if (fast2SmsApiKey == "") {
@@ -155,74 +116,9 @@ mixin (
         transform = null;
         is_replicated = ?false;
       });
-      // Fast2SMS returns status 200 with JSON {"return":true,...} on success
       if (response.status == 200) { #Delivered } else { #Failed };
     } catch (_) {
       #Failed;
-    };
-  };
-
-  // ── Private: extract Stripe checkout URL from JSON response ──────────────
-  func extractStripeUrl(json : Text, fallbackBillId : Text) : Text {
-    let urlKey = "\"url\":\"";
-    let parts = json.split(#text urlKey).toArray();
-    if (parts.size() < 2) {
-      return "https://checkout.stripe.com/error?billId=" # fallbackBillId;
-    };
-    let afterUrl = parts[1];
-    let endParts = afterUrl.split(#text "\"").toArray();
-    if (endParts.size() == 0) {
-      return "https://checkout.stripe.com/error?billId=" # fallbackBillId;
-    };
-    endParts[0];
-  };
-
-  // ── Private: create Stripe checkout session via HTTP POST ─────────────────
-  func createStripeSession(
-    ownerName : Text,
-    billId : Text,
-    amountPaise : Nat,
-  ) : async Text {
-    if (stripeSecretKey == "") {
-      return "https://checkout.stripe.com/demo?billId=" # billId;
-    };
-    let amountStr = debug_show(amountPaise);
-    let body = "line_items[0][price_data][currency]=inr"
-      # "&line_items[0][price_data][product_data][name]=Electricity+Bill+" # encodeUriComponent(billId)
-      # "&line_items[0][price_data][product_data][description]=AuraGrid+3D+Bill+Payment+-+" # encodeUriComponent(ownerName)
-      # "&line_items[0][price_data][unit_amount]=" # amountStr
-      # "&line_items[0][quantity]=1"
-      # "&mode=payment"
-      # "&payment_method_types[]=card"
-      # "&payment_method_types[]=upi"
-      # "&success_url=https%3A%2F%2Fauragrid.app%2Fpayment%2Fsuccess%3Fsession_id%3D%7BCHECKOUT_SESSION_ID%7D"
-      # "&cancel_url=https%3A%2F%2Fauragrid.app%2Fpayment%2Fcancelled";
-    let bodyBlob = body.encodeUtf8();
-    let authHeader = "Basic " # base64Encode(stripeSecretKey # ":");
-    try {
-      let response = await ic.http_request({
-        url = "https://api.stripe.com/v1/checkout/sessions";
-        max_response_bytes = ?8000;
-        method = #post;
-        headers = [
-          { name = "Content-Type"; value = "application/x-www-form-urlencoded" },
-          { name = "Authorization"; value = authHeader },
-        ];
-        body = ?bodyBlob;
-        transform = null;
-        is_replicated = ?true;
-      });
-      if (response.status == 200) {
-        let responseText = switch (response.body.decodeUtf8()) {
-          case (?t) { t };
-          case null { "" };
-        };
-        extractStripeUrl(responseText, billId);
-      } else {
-        "https://checkout.stripe.com/error?billId=" # billId;
-      };
-    } catch (_) {
-      "https://checkout.stripe.com/error?billId=" # billId;
     };
   };
 
@@ -231,11 +127,6 @@ mixin (
   /// Set the Fast2SMS API key for live SMS delivery.
   public func setFast2SmsApiKey(apiKey : Text) : async () {
     fast2SmsApiKey := apiKey;
-  };
-
-  /// Set the Stripe secret key for payment session creation.
-  public func setStripeSecretKey(secretKey : Text) : async () {
-    stripeSecretKey := secretKey;
   };
 
   // ── Public API: consumers ─────────────────────────────────────────────────
@@ -277,7 +168,7 @@ mixin (
     notifType : ConsumerTypes.NotifType,
     message : Text,
   ) : async Nat {
-    let profile = switch (consumerProfiles.find(func(p) { p.meterId == meterId })) {
+    let profile = switch (consumerProfiles.get(meterId)) {
       case (?p) { p };
       case null { Runtime.trap("Consumer profile not found for meterId: " # debug_show(meterId)) };
     };
@@ -307,8 +198,7 @@ mixin (
     let id = nextActionId;
     nextActionId += 1;
     let assignedId = ConsumerLib.addAction(actions, id, meterId, actionType, amount, reason);
-    let profileOpt = consumerProfiles.find(func(p) { p.meterId == meterId });
-    switch (profileOpt) {
+    switch (consumerProfiles.get(meterId)) {
       case (?p) {
         let notifType : ConsumerTypes.NotifType = switch (actionType) {
           case (#Fine) { #Fine };
@@ -333,32 +223,5 @@ mixin (
   /// Returns the full action log.
   public query func getActionLog() : async [ConsumerTypes.ActionRecord] {
     ConsumerLib.getActions(actions);
-  };
-
-  // ── Public API: payments ──────────────────────────────────────────────────
-
-  /// Creates a Stripe checkout session for the given meter and amount (in INR).
-  /// Supports UPI/GPay via Stripe's payment_method_types.
-  /// Returns the Stripe checkout URL.
-  public func createPaymentSession(
-    meterId : Nat,
-    amountINR : Nat,
-    billId : Text,
-  ) : async Text {
-    let ownerName = switch (consumerProfiles.find(func(p) { p.meterId == meterId })) {
-      case (?p) { p.ownerName };
-      case null { "Consumer" };
-    };
-    let amountPaise = amountINR * 100;
-    let checkoutUrl = await createStripeSession(ownerName, billId, amountPaise);
-    let sid = nextPaymentId;
-    nextPaymentId += 1;
-    ignore ConsumerLib.addPaymentSession(paymentSessions, sid, meterId, billId, ownerName, amountINR, checkoutUrl);
-    checkoutUrl;
-  };
-
-  /// Returns all recent payment sessions.
-  public query func getPaymentSessions() : async [ConsumerTypes.PaymentSession] {
-    ConsumerLib.getPaymentSessionsList(paymentSessions);
   };
 };

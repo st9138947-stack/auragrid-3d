@@ -64,19 +64,6 @@ export interface NotificationRecord {
   'message' : string,
   'timestamp' : Timestamp,
 }
-export interface PaymentSession {
-  'id' : bigint,
-  'status' : PaymentStatus,
-  'meterId' : bigint,
-  'ownerName' : string,
-  'timestamp' : Timestamp,
-  'checkoutUrl' : string,
-  'amountINR' : bigint,
-  'billId' : string,
-}
-export type PaymentStatus = { 'Success' : null } |
-  { 'Cancelled' : null } |
-  { 'Pending' : null };
 export type Timestamp = bigint;
 export interface TransformerData {
   'id' : string,
@@ -84,19 +71,16 @@ export interface TransformerData {
   'supplyTotal' : number,
 }
 export interface _SERVICE {
-  'createPaymentSession' : ActorMethod<[bigint, bigint, string], string>,
   'getActionLog' : ActorMethod<[], Array<ActionRecord>>,
   'getConsumerProfiles' : ActorMethod<[], Array<ConsumerProfile>>,
   'getGridStatus' : ActorMethod<[], GridStatus>,
   'getNotificationLog' : ActorMethod<[], Array<NotificationRecord>>,
-  'getPaymentSessions' : ActorMethod<[], Array<PaymentSession>>,
   'issueAction' : ActorMethod<
     [bigint, ActionType, [] | [number], string],
     bigint
   >,
   'sendNotification' : ActorMethod<[bigint, NotifType, string], bigint>,
   'setFast2SmsApiKey' : ActorMethod<[string], undefined>,
-  'setStripeSecretKey' : ActorMethod<[string], undefined>,
   'setTheftDemo' : ActorMethod<[boolean], undefined>,
   'tick' : ActorMethod<[], undefined>,
   'updateConsumerProfile' : ActorMethod<

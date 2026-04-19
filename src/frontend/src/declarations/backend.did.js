@@ -74,33 +74,12 @@ export const NotificationRecord = IDL.Record({
   'message' : IDL.Text,
   'timestamp' : Timestamp,
 });
-export const PaymentStatus = IDL.Variant({
-  'Success' : IDL.Null,
-  'Cancelled' : IDL.Null,
-  'Pending' : IDL.Null,
-});
-export const PaymentSession = IDL.Record({
-  'id' : IDL.Nat,
-  'status' : PaymentStatus,
-  'meterId' : IDL.Nat,
-  'ownerName' : IDL.Text,
-  'timestamp' : Timestamp,
-  'checkoutUrl' : IDL.Text,
-  'amountINR' : IDL.Nat,
-  'billId' : IDL.Text,
-});
 
 export const idlService = IDL.Service({
-  'createPaymentSession' : IDL.Func(
-      [IDL.Nat, IDL.Nat, IDL.Text],
-      [IDL.Text],
-      [],
-    ),
   'getActionLog' : IDL.Func([], [IDL.Vec(ActionRecord)], ['query']),
   'getConsumerProfiles' : IDL.Func([], [IDL.Vec(ConsumerProfile)], ['query']),
   'getGridStatus' : IDL.Func([], [GridStatus], ['query']),
   'getNotificationLog' : IDL.Func([], [IDL.Vec(NotificationRecord)], ['query']),
-  'getPaymentSessions' : IDL.Func([], [IDL.Vec(PaymentSession)], ['query']),
   'issueAction' : IDL.Func(
       [IDL.Nat, ActionType, IDL.Opt(IDL.Float64), IDL.Text],
       [IDL.Nat],
@@ -108,7 +87,6 @@ export const idlService = IDL.Service({
     ),
   'sendNotification' : IDL.Func([IDL.Nat, NotifType, IDL.Text], [IDL.Nat], []),
   'setFast2SmsApiKey' : IDL.Func([IDL.Text], [], []),
-  'setStripeSecretKey' : IDL.Func([IDL.Text], [], []),
   'setTheftDemo' : IDL.Func([IDL.Bool], [], []),
   'tick' : IDL.Func([], [], []),
   'updateConsumerProfile' : IDL.Func(
@@ -187,28 +165,8 @@ export const idlFactory = ({ IDL }) => {
     'message' : IDL.Text,
     'timestamp' : Timestamp,
   });
-  const PaymentStatus = IDL.Variant({
-    'Success' : IDL.Null,
-    'Cancelled' : IDL.Null,
-    'Pending' : IDL.Null,
-  });
-  const PaymentSession = IDL.Record({
-    'id' : IDL.Nat,
-    'status' : PaymentStatus,
-    'meterId' : IDL.Nat,
-    'ownerName' : IDL.Text,
-    'timestamp' : Timestamp,
-    'checkoutUrl' : IDL.Text,
-    'amountINR' : IDL.Nat,
-    'billId' : IDL.Text,
-  });
   
   return IDL.Service({
-    'createPaymentSession' : IDL.Func(
-        [IDL.Nat, IDL.Nat, IDL.Text],
-        [IDL.Text],
-        [],
-      ),
     'getActionLog' : IDL.Func([], [IDL.Vec(ActionRecord)], ['query']),
     'getConsumerProfiles' : IDL.Func([], [IDL.Vec(ConsumerProfile)], ['query']),
     'getGridStatus' : IDL.Func([], [GridStatus], ['query']),
@@ -217,7 +175,6 @@ export const idlFactory = ({ IDL }) => {
         [IDL.Vec(NotificationRecord)],
         ['query'],
       ),
-    'getPaymentSessions' : IDL.Func([], [IDL.Vec(PaymentSession)], ['query']),
     'issueAction' : IDL.Func(
         [IDL.Nat, ActionType, IDL.Opt(IDL.Float64), IDL.Text],
         [IDL.Nat],
@@ -229,7 +186,6 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'setFast2SmsApiKey' : IDL.Func([IDL.Text], [], []),
-    'setStripeSecretKey' : IDL.Func([IDL.Text], [], []),
     'setTheftDemo' : IDL.Func([IDL.Bool], [], []),
     'tick' : IDL.Func([], [], []),
     'updateConsumerProfile' : IDL.Func(

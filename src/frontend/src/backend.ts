@@ -110,16 +110,6 @@ export interface GridStatus {
     timestamp: bigint;
     systemEfficiency: number;
 }
-export interface PaymentSession {
-    id: bigint;
-    status: PaymentStatus;
-    meterId: bigint;
-    ownerName: string;
-    timestamp: Timestamp;
-    checkoutUrl: string;
-    amountINR: bigint;
-    billId: string;
-}
 export interface TransformerData {
     id: string;
     outputTotal: number;
@@ -134,13 +124,6 @@ export interface MeterReading {
     location: string;
     consumption: number;
 }
-export interface ConsumerProfile {
-    meterId: bigint;
-    ownerName: string;
-    mobileNumber: string;
-    email: string;
-    billId: string;
-}
 export interface ActionRecord {
     id: bigint;
     meterId: bigint;
@@ -148,6 +131,13 @@ export interface ActionRecord {
     timestamp: Timestamp;
     amount?: number;
     reason: string;
+}
+export interface ConsumerProfile {
+    meterId: bigint;
+    ownerName: string;
+    mobileNumber: string;
+    email: string;
+    billId: string;
 }
 export enum ActionType {
     Fine = "Fine",
@@ -165,43 +155,21 @@ export enum NotifType {
     Cutoff = "Cutoff",
     Warning = "Warning"
 }
-export enum PaymentStatus {
-    Success = "Success",
-    Cancelled = "Cancelled",
-    Pending = "Pending"
-}
 export interface backendInterface {
-    createPaymentSession(meterId: bigint, amountINR: bigint, billId: string): Promise<string>;
     getActionLog(): Promise<Array<ActionRecord>>;
     getConsumerProfiles(): Promise<Array<ConsumerProfile>>;
     getGridStatus(): Promise<GridStatus>;
     getNotificationLog(): Promise<Array<NotificationRecord>>;
-    getPaymentSessions(): Promise<Array<PaymentSession>>;
     issueAction(meterId: bigint, actionType: ActionType, amount: number | null, reason: string): Promise<bigint>;
     sendNotification(meterId: bigint, notifType: NotifType, message: string): Promise<bigint>;
     setFast2SmsApiKey(apiKey: string): Promise<void>;
-    setStripeSecretKey(secretKey: string): Promise<void>;
     setTheftDemo(enabled: boolean): Promise<void>;
     tick(): Promise<void>;
     updateConsumerProfile(meterId: bigint, ownerName: string, mobileNumber: string, email: string, billId: string): Promise<boolean>;
 }
-import type { ActionRecord as _ActionRecord, ActionType as _ActionType, NotifStatus as _NotifStatus, NotifType as _NotifType, NotificationRecord as _NotificationRecord, PaymentSession as _PaymentSession, PaymentStatus as _PaymentStatus, Timestamp as _Timestamp } from "./declarations/backend.did.d.ts";
+import type { ActionRecord as _ActionRecord, ActionType as _ActionType, NotifStatus as _NotifStatus, NotifType as _NotifType, NotificationRecord as _NotificationRecord, Timestamp as _Timestamp } from "./declarations/backend.did.d.ts";
 export class Backend implements backendInterface {
     constructor(private actor: ActorSubclass<_SERVICE>, private _uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, private _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, private processError?: (error: unknown) => never){}
-    async createPaymentSession(arg0: bigint, arg1: bigint, arg2: string): Promise<string> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.createPaymentSession(arg0, arg1, arg2);
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.createPaymentSession(arg0, arg1, arg2);
-            return result;
-        }
-    }
     async getActionLog(): Promise<Array<ActionRecord>> {
         if (this.processError) {
             try {
@@ -258,45 +226,31 @@ export class Backend implements backendInterface {
             return from_candid_vec_n7(this._uploadFile, this._downloadFile, result);
         }
     }
-    async getPaymentSessions(): Promise<Array<PaymentSession>> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.getPaymentSessions();
-                return from_candid_vec_n14(this._uploadFile, this._downloadFile, result);
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.getPaymentSessions();
-            return from_candid_vec_n14(this._uploadFile, this._downloadFile, result);
-        }
-    }
     async issueAction(arg0: bigint, arg1: ActionType, arg2: number | null, arg3: string): Promise<bigint> {
         if (this.processError) {
             try {
-                const result = await this.actor.issueAction(arg0, to_candid_ActionType_n19(this._uploadFile, this._downloadFile, arg1), to_candid_opt_n21(this._uploadFile, this._downloadFile, arg2), arg3);
+                const result = await this.actor.issueAction(arg0, to_candid_ActionType_n14(this._uploadFile, this._downloadFile, arg1), to_candid_opt_n16(this._uploadFile, this._downloadFile, arg2), arg3);
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.issueAction(arg0, to_candid_ActionType_n19(this._uploadFile, this._downloadFile, arg1), to_candid_opt_n21(this._uploadFile, this._downloadFile, arg2), arg3);
+            const result = await this.actor.issueAction(arg0, to_candid_ActionType_n14(this._uploadFile, this._downloadFile, arg1), to_candid_opt_n16(this._uploadFile, this._downloadFile, arg2), arg3);
             return result;
         }
     }
     async sendNotification(arg0: bigint, arg1: NotifType, arg2: string): Promise<bigint> {
         if (this.processError) {
             try {
-                const result = await this.actor.sendNotification(arg0, to_candid_NotifType_n22(this._uploadFile, this._downloadFile, arg1), arg2);
+                const result = await this.actor.sendNotification(arg0, to_candid_NotifType_n17(this._uploadFile, this._downloadFile, arg1), arg2);
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.sendNotification(arg0, to_candid_NotifType_n22(this._uploadFile, this._downloadFile, arg1), arg2);
+            const result = await this.actor.sendNotification(arg0, to_candid_NotifType_n17(this._uploadFile, this._downloadFile, arg1), arg2);
             return result;
         }
     }
@@ -311,20 +265,6 @@ export class Backend implements backendInterface {
             }
         } else {
             const result = await this.actor.setFast2SmsApiKey(arg0);
-            return result;
-        }
-    }
-    async setStripeSecretKey(arg0: string): Promise<void> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.setStripeSecretKey(arg0);
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.setStripeSecretKey(arg0);
             return result;
         }
     }
@@ -386,44 +326,8 @@ function from_candid_NotifType_n12(_uploadFile: (file: ExternalBlob) => Promise<
 function from_candid_NotificationRecord_n8(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _NotificationRecord): NotificationRecord {
     return from_candid_record_n9(_uploadFile, _downloadFile, value);
 }
-function from_candid_PaymentSession_n15(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _PaymentSession): PaymentSession {
-    return from_candid_record_n16(_uploadFile, _downloadFile, value);
-}
-function from_candid_PaymentStatus_n17(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _PaymentStatus): PaymentStatus {
-    return from_candid_variant_n18(_uploadFile, _downloadFile, value);
-}
 function from_candid_opt_n6(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [number]): number | null {
     return value.length === 0 ? null : value[0];
-}
-function from_candid_record_n16(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
-    id: bigint;
-    status: _PaymentStatus;
-    meterId: bigint;
-    ownerName: string;
-    timestamp: _Timestamp;
-    checkoutUrl: string;
-    amountINR: bigint;
-    billId: string;
-}): {
-    id: bigint;
-    status: PaymentStatus;
-    meterId: bigint;
-    ownerName: string;
-    timestamp: Timestamp;
-    checkoutUrl: string;
-    amountINR: bigint;
-    billId: string;
-} {
-    return {
-        id: value.id,
-        status: from_candid_PaymentStatus_n17(_uploadFile, _downloadFile, value.status),
-        meterId: value.meterId,
-        ownerName: value.ownerName,
-        timestamp: value.timestamp,
-        checkoutUrl: value.checkoutUrl,
-        amountINR: value.amountINR,
-        billId: value.billId
-    };
 }
 function from_candid_record_n3(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     id: bigint;
@@ -502,15 +406,6 @@ function from_candid_variant_n13(_uploadFile: (file: ExternalBlob) => Promise<Ui
 }): NotifType {
     return "SmsOnRegister" in value ? NotifType.SmsOnRegister : "Fine" in value ? NotifType.Fine : "Cutoff" in value ? NotifType.Cutoff : "Warning" in value ? NotifType.Warning : value;
 }
-function from_candid_variant_n18(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
-    Success: null;
-} | {
-    Cancelled: null;
-} | {
-    Pending: null;
-}): PaymentStatus {
-    return "Success" in value ? PaymentStatus.Success : "Cancelled" in value ? PaymentStatus.Cancelled : "Pending" in value ? PaymentStatus.Pending : value;
-}
 function from_candid_variant_n5(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     Fine: null;
 } | {
@@ -523,22 +418,19 @@ function from_candid_variant_n5(_uploadFile: (file: ExternalBlob) => Promise<Uin
 function from_candid_vec_n1(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_ActionRecord>): Array<ActionRecord> {
     return value.map((x)=>from_candid_ActionRecord_n2(_uploadFile, _downloadFile, x));
 }
-function from_candid_vec_n14(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_PaymentSession>): Array<PaymentSession> {
-    return value.map((x)=>from_candid_PaymentSession_n15(_uploadFile, _downloadFile, x));
-}
 function from_candid_vec_n7(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_NotificationRecord>): Array<NotificationRecord> {
     return value.map((x)=>from_candid_NotificationRecord_n8(_uploadFile, _downloadFile, x));
 }
-function to_candid_ActionType_n19(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: ActionType): _ActionType {
-    return to_candid_variant_n20(_uploadFile, _downloadFile, value);
+function to_candid_ActionType_n14(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: ActionType): _ActionType {
+    return to_candid_variant_n15(_uploadFile, _downloadFile, value);
 }
-function to_candid_NotifType_n22(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: NotifType): _NotifType {
-    return to_candid_variant_n23(_uploadFile, _downloadFile, value);
+function to_candid_NotifType_n17(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: NotifType): _NotifType {
+    return to_candid_variant_n18(_uploadFile, _downloadFile, value);
 }
-function to_candid_opt_n21(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: number | null): [] | [number] {
+function to_candid_opt_n16(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: number | null): [] | [number] {
     return value === null ? candid_none() : candid_some(value);
 }
-function to_candid_variant_n20(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: ActionType): {
+function to_candid_variant_n15(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: ActionType): {
     Fine: null;
 } | {
     Cutoff: null;
@@ -553,7 +445,7 @@ function to_candid_variant_n20(_uploadFile: (file: ExternalBlob) => Promise<Uint
         Warning: null
     } : value;
 }
-function to_candid_variant_n23(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: NotifType): {
+function to_candid_variant_n18(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: NotifType): {
     SmsOnRegister: null;
 } | {
     Fine: null;

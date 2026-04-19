@@ -29,18 +29,23 @@ function CustomTooltip({ active, label, payload }: CustomTooltipProps) {
     <div
       className="rounded-lg px-3 py-2 font-mono text-xs"
       style={{
-        background: "rgba(255, 255, 255, 0.97)",
-        border: "1px solid rgba(0,0,0,0.10)",
-        boxShadow: "0 4px 16px rgba(0,0,0,0.1)",
+        background: "rgba(10, 15, 40, 0.88)",
+        backdropFilter: "blur(16px)",
+        WebkitBackdropFilter: "blur(16px)",
+        border: "1px solid rgba(99,102,241,0.25)",
+        boxShadow: "0 4px 16px rgba(0,0,0,0.3)",
       }}
     >
-      <div className="mb-1.5 font-bold" style={{ color: "oklch(0.35 0 0)" }}>
+      <div
+        className="mb-1.5 font-bold"
+        style={{ color: "rgba(255,255,255,0.85)" }}
+      >
         {label}
       </div>
       {payload.map((item) => (
         <div key={item.name} className="flex justify-between gap-4">
           <span style={{ color: item.color }}>{item.name}</span>
-          <span style={{ color: "oklch(0.2 0 0)" }}>
+          <span style={{ color: "rgba(255,255,255,0.75)" }}>
             {item.value.toFixed(2)} kW
           </span>
         </div>
@@ -48,7 +53,7 @@ function CustomTooltip({ active, label, payload }: CustomTooltipProps) {
       {payload.length >= 2 && (
         <div
           className="mt-1.5 pt-1.5 flex justify-between"
-          style={{ borderTop: "1px solid rgba(0,0,0,0.07)" }}
+          style={{ borderTop: "1px solid rgba(255,255,255,0.08)" }}
         >
           <span style={{ color: "oklch(0.55 0.22 25)" }}>Loss%</span>
           <span style={{ color: "oklch(0.55 0.22 25)" }}>
@@ -77,18 +82,19 @@ export function AnalysisChartPanel() {
       transition={{ duration: 0.7, delay: 0.25 }}
       className="rounded-2xl overflow-hidden"
       style={{
-        background: "rgba(255, 255, 255, 0.90)",
-        backdropFilter: "blur(20px)",
-        WebkitBackdropFilter: "blur(20px)",
-        border: "1px solid rgba(255, 255, 255, 0.95)",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.04)",
+        background: "transparent",
+        backdropFilter: "blur(24px)",
+        WebkitBackdropFilter: "blur(24px)",
+        border: "1px solid rgba(99,102,241,0.18)",
+        boxShadow:
+          "0 8px 32px rgba(99,102,241,0.08), 0 0 0 1px rgba(255,255,255,0.04)",
         width: "100%",
       }}
     >
       {/* Header */}
       <div
         className="flex items-center gap-2 px-4 py-3"
-        style={{ borderBottom: "1px solid rgba(0,0,0,0.06)" }}
+        style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}
       >
         <div
           className="p-1 rounded-md"
@@ -98,7 +104,7 @@ export function AnalysisChartPanel() {
         </div>
         <span
           className="text-xs font-mono font-semibold uppercase tracking-widest"
-          style={{ color: "oklch(0.35 0 0)" }}
+          style={{ color: "oklch(0.92 0 0)" }}
         >
           Live Power Analysis
         </span>
@@ -115,7 +121,7 @@ export function AnalysisChartPanel() {
 
       {/* Chart */}
       <div className="px-2 pt-3 pb-1" style={{ height: "148px" }}>
-        {displayData.length > 1 ? (
+        {displayData.length >= 1 ? (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={displayData}
@@ -137,18 +143,18 @@ export function AnalysisChartPanel() {
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="rgba(0,0,0,0.05)"
+                stroke="rgba(255,255,255,0.07)"
                 vertical={false}
               />
               <XAxis
                 dataKey="time"
-                tick={{ fontSize: 8, fill: "rgba(0,0,0,0.35)" }}
+                tick={{ fontSize: 8, fill: "rgba(255,255,255,0.45)" }}
                 tickLine={false}
                 axisLine={false}
                 interval="preserveStartEnd"
               />
               <YAxis
-                tick={{ fontSize: 8, fill: "rgba(0,0,0,0.35)" }}
+                tick={{ fontSize: 8, fill: "rgba(255,255,255,0.45)" }}
                 tickLine={false}
                 axisLine={false}
               />
@@ -186,11 +192,28 @@ export function AnalysisChartPanel() {
             </AreaChart>
           </ResponsiveContainer>
         ) : (
-          <div
-            className="h-full flex items-center justify-center text-xs font-mono"
-            style={{ color: "rgba(0,0,0,0.3)" }}
-          >
-            Collecting live data...
+          <div className="h-full flex flex-col items-center justify-center gap-3">
+            <div className="flex gap-1.5">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <motion.div
+                  key={i}
+                  className="w-1 rounded-full"
+                  style={{ background: "#3b82f6", height: "24px" }}
+                  animate={{ scaleY: [0.3, 1, 0.3] }}
+                  transition={{
+                    duration: 0.9,
+                    repeat: Number.POSITIVE_INFINITY,
+                    delay: i * 0.15,
+                  }}
+                />
+              ))}
+            </div>
+            <span
+              className="text-xs font-mono"
+              style={{ color: "rgba(255,255,255,0.4)" }}
+            >
+              Initialising live feed...
+            </span>
           </div>
         )}
       </div>
@@ -209,7 +232,7 @@ export function AnalysisChartPanel() {
             />
             <span
               className="text-xs font-mono"
-              style={{ color: "rgba(0,0,0,0.5)" }}
+              style={{ color: "rgba(255,255,255,0.5)" }}
             >
               {item.label}
             </span>
@@ -221,22 +244,22 @@ export function AnalysisChartPanel() {
       {gridStatus && (
         <div
           className="px-4 py-2.5 font-mono text-xs space-y-1"
-          style={{ borderTop: "1px solid rgba(0,0,0,0.06)" }}
+          style={{ borderTop: "1px solid rgba(255,255,255,0.07)" }}
         >
           <div className="flex justify-between">
-            <span style={{ color: "rgba(0,0,0,0.4)" }}>Transformer</span>
+            <span style={{ color: "rgba(255,255,255,0.4)" }}>Transformer</span>
             <span style={{ color: "oklch(0.62 0.23 262)", fontWeight: 600 }}>
               {gridStatus.transformer.id}
             </span>
           </div>
           <div className="flex justify-between">
-            <span style={{ color: "rgba(0,0,0,0.4)" }}>Supply</span>
+            <span style={{ color: "rgba(255,255,255,0.4)" }}>Supply</span>
             <span style={{ color: "#3b82f6", fontWeight: 600 }}>
               {gridStatus.transformer.supplyTotal.toFixed(1)} kW
             </span>
           </div>
           <div className="flex justify-between">
-            <span style={{ color: "rgba(0,0,0,0.4)" }}>Output</span>
+            <span style={{ color: "rgba(255,255,255,0.4)" }}>Output</span>
             <span style={{ color: "#10b981", fontWeight: 600 }}>
               {gridStatus.transformer.outputTotal.toFixed(1)} kW
             </span>

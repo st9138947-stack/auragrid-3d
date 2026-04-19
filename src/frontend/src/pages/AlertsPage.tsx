@@ -47,16 +47,23 @@ function StatusBadge({ alert }: { alert: AlertEntry }) {
   const isHigh = (alert.probability ?? 0) > 0.7;
   return (
     <span
-      className="text-xs font-mono font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
+      className="text-xs font-mono font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5"
       style={{
-        background: isHigh ? "oklch(0.92 0.07 25)" : "oklch(0.94 0.06 142)",
-        color: isHigh ? "oklch(0.45 0.22 25)" : "oklch(0.38 0.18 142)",
+        background: isHigh
+          ? "linear-gradient(135deg, oklch(0.94 0.07 25), oklch(0.92 0.06 20))"
+          : "linear-gradient(135deg, oklch(0.95 0.05 142), oklch(0.93 0.07 148))",
+        color: isHigh ? "oklch(0.42 0.22 25)" : "oklch(0.38 0.18 142)",
+        border: `1px solid ${isHigh ? "oklch(0.82 0.1 25)" : "oklch(0.82 0.12 142)"}`,
+        boxShadow: isHigh
+          ? "0 0 8px rgba(220,38,38,0.18)"
+          : "0 0 6px rgba(22,163,74,0.12)",
       }}
     >
       <span
         className="w-1.5 h-1.5 rounded-full inline-block"
         style={{
           background: isHigh ? "oklch(0.55 0.22 25)" : "oklch(0.48 0.2 142)",
+          boxShadow: isHigh ? "0 0 4px rgba(220,38,38,0.6)" : "none",
         }}
       />
       {isHigh ? "Active" : "Resolved"}
@@ -68,10 +75,14 @@ function TypeBadge({ type }: { type: AlertEntry["type"] }) {
   const isTheft = type === "theft";
   return (
     <span
-      className="text-xs font-mono font-semibold px-2 py-0.5 rounded-md capitalize"
+      className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl capitalize inline-flex items-center gap-1"
       style={{
-        background: isTheft ? "oklch(0.93 0.06 25)" : "oklch(0.93 0.04 262)",
-        color: isTheft ? "oklch(0.45 0.22 25)" : "oklch(0.38 0.22 262)",
+        background: isTheft
+          ? "linear-gradient(135deg, oklch(0.95 0.06 25), oklch(0.93 0.05 20))"
+          : "linear-gradient(135deg, oklch(0.94 0.04 262), oklch(0.92 0.05 270))",
+        color: isTheft ? "oklch(0.42 0.22 25)" : "oklch(0.38 0.22 262)",
+        border: `1px solid ${isTheft ? "oklch(0.8 0.08 25)" : "oklch(0.8 0.08 262)"}`,
+        boxShadow: isTheft ? "0 0 8px rgba(220,38,38,0.15)" : "none",
       }}
     >
       {isTheft ? "⚡ Theft" : "⚠ Anomaly"}
@@ -82,7 +93,6 @@ function TypeBadge({ type }: { type: AlertEntry["type"] }) {
 // ─── Charts ────────────────────────────────────────────────────────────────
 
 function SectorLossChart({ alerts }: { alerts: AlertEntry[] }) {
-  // Aggregate loss by sector (extract sector from location string)
   const sectorMap: Record<string, number> = {};
   for (const a of alerts) {
     const match = a.location.match(/Sector (\d+)/i);
@@ -96,15 +106,24 @@ function SectorLossChart({ alerts }: { alerts: AlertEntry[] }) {
 
   return (
     <div
-      className="rounded-xl border bg-card p-5 shadow-sm flex flex-col h-full"
-      style={{ borderColor: "oklch(var(--border))" }}
+      className="rounded-2xl border p-5 flex flex-col h-full"
+      style={{
+        borderColor: "oklch(var(--border))",
+        background: "oklch(var(--card))",
+        boxShadow:
+          "0 2px 16px rgba(220,38,38,0.05), 0 1px 4px rgba(0,0,0,0.03)",
+      }}
     >
-      <div className="flex items-center gap-2 mb-4">
+      <div className="flex items-center gap-2.5 mb-4">
         <div
-          className="p-1.5 rounded-lg"
-          style={{ background: "oklch(0.93 0.06 25)" }}
+          className="p-2 rounded-xl"
+          style={{
+            background:
+              "linear-gradient(135deg, oklch(0.94 0.05 25), oklch(0.91 0.07 20))",
+            boxShadow: "0 0 10px rgba(220,38,38,0.12)",
+          }}
         >
-          <DollarSign size={14} style={{ color: "oklch(0.55 0.22 25)" }} />
+          <DollarSign size={14} style={{ color: "oklch(0.45 0.22 25)" }} />
         </div>
         <div>
           <h3 className="font-display font-bold text-sm text-foreground">
@@ -125,9 +144,23 @@ function SectorLossChart({ alerts }: { alerts: AlertEntry[] }) {
             data={data}
             margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
           >
+            <defs>
+              <linearGradient id="lossGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop
+                  offset="0%"
+                  stopColor="oklch(0.55 0.22 25)"
+                  stopOpacity={0.9}
+                />
+                <stop
+                  offset="100%"
+                  stopColor="oklch(0.65 0.18 25)"
+                  stopOpacity={0.5}
+                />
+              </linearGradient>
+            </defs>
             <CartesianGrid
               strokeDasharray="3 3"
-              stroke="oklch(0.9 0 0)"
+              stroke="oklch(0.93 0 0)"
               vertical={false}
             />
             <XAxis
@@ -159,16 +192,17 @@ function SectorLossChart({ alerts }: { alerts: AlertEntry[] }) {
               contentStyle={{
                 background: "oklch(0.99 0 0)",
                 border: "1px solid oklch(0.88 0 0)",
-                borderRadius: 8,
+                borderRadius: 12,
                 fontSize: 12,
                 fontFamily: "JetBrains Mono",
+                boxShadow: "0 8px 24px rgba(0,0,0,0.1)",
               }}
               labelStyle={{ color: "oklch(0.15 0 0)", fontWeight: 700 }}
             />
             <Bar
               dataKey="loss"
-              fill="oklch(0.55 0.22 25)"
-              radius={[4, 4, 0, 0]}
+              fill="url(#lossGrad)"
+              radius={[6, 6, 0, 0]}
               maxBarSize={36}
             />
           </BarChart>
@@ -185,13 +219,22 @@ function SupplyConsumptionChart({
 
   return (
     <div
-      className="rounded-xl border bg-card p-5 shadow-sm flex flex-col h-full"
-      style={{ borderColor: "oklch(var(--border))" }}
+      className="rounded-2xl border p-5 flex flex-col h-full"
+      style={{
+        borderColor: "oklch(var(--border))",
+        background: "oklch(var(--card))",
+        boxShadow:
+          "0 2px 16px rgba(99,102,241,0.05), 0 1px 4px rgba(0,0,0,0.03)",
+      }}
     >
-      <div className="flex items-center gap-2 mb-4">
+      <div className="flex items-center gap-2.5 mb-4">
         <div
-          className="p-1.5 rounded-lg"
-          style={{ background: "oklch(0.93 0.06 262)" }}
+          className="p-2 rounded-xl"
+          style={{
+            background:
+              "linear-gradient(135deg, oklch(0.93 0.07 262), oklch(0.9 0.09 270))",
+            boxShadow: "0 0 10px rgba(99,102,241,0.15)",
+          }}
         >
           <Activity size={14} style={{ color: "oklch(0.42 0.22 262)" }} />
         </div>
@@ -205,7 +248,7 @@ function SupplyConsumptionChart({
         </div>
       </div>
       {data.length === 0 ? (
-        <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm">
+        <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm font-mono">
           Waiting for live data…
         </div>
       ) : (
@@ -214,9 +257,35 @@ function SupplyConsumptionChart({
             data={data}
             margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
           >
+            <defs>
+              <linearGradient id="supplyGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop
+                  offset="0%"
+                  stopColor="oklch(0.62 0.22 262)"
+                  stopOpacity={0.6}
+                />
+                <stop
+                  offset="100%"
+                  stopColor="oklch(0.55 0.25 280)"
+                  stopOpacity={1}
+                />
+              </linearGradient>
+              <linearGradient id="consumptionGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop
+                  offset="0%"
+                  stopColor="oklch(0.6 0.2 25)"
+                  stopOpacity={0.6}
+                />
+                <stop
+                  offset="100%"
+                  stopColor="oklch(0.55 0.22 25)"
+                  stopOpacity={1}
+                />
+              </linearGradient>
+            </defs>
             <CartesianGrid
               strokeDasharray="3 3"
-              stroke="oklch(0.9 0 0)"
+              stroke="oklch(0.93 0 0)"
               vertical={false}
             />
             <XAxis
@@ -244,9 +313,10 @@ function SupplyConsumptionChart({
               contentStyle={{
                 background: "oklch(0.99 0 0)",
                 border: "1px solid oklch(0.88 0 0)",
-                borderRadius: 8,
+                borderRadius: 12,
                 fontSize: 12,
                 fontFamily: "JetBrains Mono",
+                boxShadow: "0 8px 24px rgba(0,0,0,0.1)",
               }}
               labelStyle={{
                 color: "oklch(0.15 0 0)",
@@ -260,19 +330,19 @@ function SupplyConsumptionChart({
             <Line
               type="monotone"
               dataKey="supply"
-              stroke="oklch(0.42 0.22 262)"
-              strokeWidth={2}
+              stroke="url(#supplyGrad)"
+              strokeWidth={2.5}
               dot={false}
               name="Supply"
             />
             <Line
               type="monotone"
               dataKey="consumption"
-              stroke="oklch(0.55 0.22 25)"
-              strokeWidth={2}
+              stroke="url(#consumptionGrad)"
+              strokeWidth={2.5}
               dot={false}
               name="Consumption"
-              strokeDasharray="4 2"
+              strokeDasharray="5 3"
             />
           </LineChart>
         </ResponsiveContainer>
@@ -310,8 +380,10 @@ export function AlertsPage() {
       suffix: "",
       icon: TrendingUp,
       accentColor: "oklch(0.42 0.22 262)",
-      accentBg: "oklch(0.93 0.06 262)",
+      accentBg:
+        "linear-gradient(135deg, oklch(0.95 0.05 262), oklch(0.92 0.07 270))",
       borderColor: "oklch(0.82 0.09 262)",
+      glowColor: "rgba(99,102,241,0.18)",
     },
     {
       label: "Active Theft Meters",
@@ -319,8 +391,10 @@ export function AlertsPage() {
       suffix: "",
       icon: Zap,
       accentColor: "oklch(0.45 0.22 25)",
-      accentBg: "oklch(0.94 0.05 25)",
+      accentBg:
+        "linear-gradient(135deg, oklch(0.96 0.04 25), oklch(0.93 0.06 20))",
       borderColor: "oklch(0.85 0.08 25)",
+      glowColor: "rgba(220,38,38,0.18)",
     },
     {
       label: "Daily Loss Est.",
@@ -328,8 +402,10 @@ export function AlertsPage() {
       suffix: " INR",
       icon: DollarSign,
       accentColor: "oklch(0.5 0.2 48)",
-      accentBg: "oklch(0.95 0.04 48)",
+      accentBg:
+        "linear-gradient(135deg, oklch(0.96 0.03 48), oklch(0.94 0.05 42))",
       borderColor: "oklch(0.86 0.07 48)",
+      glowColor: "rgba(202,138,4,0.18)",
     },
     {
       label: "System Efficiency",
@@ -337,27 +413,69 @@ export function AlertsPage() {
       suffix: "%",
       icon: GaugeCircle,
       accentColor: "oklch(0.38 0.18 142)",
-      accentBg: "oklch(0.94 0.05 142)",
+      accentBg:
+        "linear-gradient(135deg, oklch(0.96 0.04 142), oklch(0.93 0.06 148))",
       borderColor: "oklch(0.83 0.1 142)",
+      glowColor: "rgba(22,163,74,0.18)",
     },
   ];
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+      {/* ── Mesh gradient background ── */}
+      <div
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 0,
+          pointerEvents: "none",
+          background:
+            "radial-gradient(ellipse 80% 50% at 20% 20%, rgba(99,102,241,0.04) 0%, transparent 70%), radial-gradient(ellipse 60% 40% at 80% 80%, rgba(34,211,238,0.03) 0%, transparent 70%)",
+        }}
+      />
+      <div className="relative z-10 max-w-6xl mx-auto px-4 py-8 space-y-8">
         {/* ─── Page Header ─── */}
         <motion.div
-          initial={{ opacity: 0, y: -14 }}
+          initial={{ opacity: 0, y: -16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         >
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
-              <h1 className="font-display font-black text-2xl text-foreground tracking-tight">
+              <h1
+                className="font-display font-black tracking-tight"
+                style={{
+                  fontSize: "clamp(22px, 3vw, 32px)",
+                  background:
+                    "linear-gradient(135deg, oklch(0.1 0.01 265) 0%, oklch(0.42 0.22 264) 100%)",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  backgroundClip: "text",
+                }}
+              >
                 Theft Alerts Dashboard
               </h1>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Real-time anomaly detection — Chandigarh Power Grid
+              <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                <span
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-xs font-semibold"
+                  style={{
+                    background: "oklch(0.93 0.06 142)",
+                    border: "1px solid oklch(0.82 0.12 142)",
+                    color: "oklch(0.38 0.18 142)",
+                  }}
+                >
+                  <motion.span
+                    animate={{ opacity: [1, 0.3, 1] }}
+                    transition={{
+                      duration: 1.2,
+                      repeat: Number.POSITIVE_INFINITY,
+                    }}
+                    className="w-1.5 h-1.5 rounded-full inline-block"
+                    style={{ background: "oklch(0.5 0.22 142)" }}
+                  />
+                  Real-time
+                </span>
+                AI-powered anomaly detection — Chandigarh Power Grid
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -398,9 +516,9 @@ export function AlertsPage() {
 
         {/* ─── 1. Summary Stats Row ─── */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.07 }}
+          transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
           className="grid grid-cols-2 md:grid-cols-4 gap-4"
           data-ocid="alerts.summary.section"
         >
@@ -414,42 +532,79 @@ export function AlertsPage() {
                 accentColor,
                 accentBg,
                 borderColor,
+                glowColor,
               },
               i,
             ) => (
               <motion.div
                 key={label}
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.38, delay: 0.08 + i * 0.06 }}
-                className="rounded-xl border bg-card shadow-sm p-5 flex flex-col gap-3"
+                transition={{
+                  duration: 0.45,
+                  delay: 0.08 + i * 0.07,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className="rounded-2xl p-5 flex flex-col gap-3 relative overflow-hidden group cursor-default"
                 style={{
+                  background: accentBg,
                   borderColor,
+                  border: `1px solid ${borderColor}`,
                   borderLeftWidth: 4,
                   borderLeftColor: accentColor,
+                  boxShadow: `0 2px 12px ${glowColor}, 0 1px 3px rgba(0,0,0,0.04)`,
+                  transition: "all 0.3s cubic-bezier(0.4,0,0.2,1)",
                 }}
                 data-ocid={`alerts.stat.${i + 1}`}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLDivElement).style.boxShadow =
+                    `0 8px 32px ${glowColor}, 0 4px 12px rgba(0,0,0,0.06)`;
+                  (e.currentTarget as HTMLDivElement).style.transform =
+                    "translateY(-2px) scale(1.01)";
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLDivElement).style.boxShadow =
+                    `0 2px 12px ${glowColor}, 0 1px 3px rgba(0,0,0,0.04)`;
+                  (e.currentTarget as HTMLDivElement).style.transform = "none";
+                }}
               >
-                <div className="flex items-center justify-between">
+                {/* Shimmer */}
+                <div
+                  className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 60%)",
+                  }}
+                />
+                <div className="flex items-center justify-between relative">
                   <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground leading-tight">
                     {label}
                   </span>
                   <div
-                    className="p-1.5 rounded-lg shrink-0"
-                    style={{ background: accentBg }}
+                    className="p-2 rounded-xl shrink-0"
+                    style={{
+                      background: "rgba(255,255,255,0.7)",
+                      boxShadow: `0 0 8px ${glowColor}`,
+                    }}
                   >
-                    <Icon size={13} style={{ color: accentColor }} />
+                    <Icon size={14} style={{ color: accentColor }} />
                   </div>
                 </div>
-                <p
-                  className="font-display font-black text-3xl leading-none"
-                  style={{ color: accentColor }}
+                <motion.p
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.1 + i * 0.07, duration: 0.4 }}
+                  className="font-display font-black leading-none relative"
+                  style={{
+                    fontSize: "clamp(22px, 3vw, 32px)",
+                    color: accentColor,
+                  }}
                 >
                   {value}
-                  <span className="text-base font-semibold opacity-70">
+                  <span className="text-base font-semibold opacity-70 ml-0.5">
                     {suffix}
                   </span>
-                </p>
+                </motion.p>
               </motion.div>
             ),
           )}
@@ -457,49 +612,68 @@ export function AlertsPage() {
 
         {/* ─── 2. Alerts Table ─── */}
         <motion.div
-          initial={{ opacity: 0, y: 14 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.18 }}
-          className="rounded-xl border bg-card shadow-sm overflow-hidden"
-          style={{ borderColor: "oklch(var(--border))" }}
+          transition={{ duration: 0.5, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="rounded-2xl overflow-hidden"
+          style={{
+            border: "1px solid oklch(var(--border))",
+            boxShadow:
+              "0 4px 24px rgba(99,102,241,0.07), 0 1px 4px rgba(0,0,0,0.04)",
+          }}
           data-ocid="alerts.table"
         >
           <div
             className="flex items-center justify-between px-5 py-4 border-b"
             style={{
               borderColor: "oklch(var(--border))",
-              background: "oklch(0.97 0.03 262)",
+              background:
+                "linear-gradient(135deg, oklch(0.97 0.025 262), oklch(0.98 0.01 265))",
             }}
           >
-            <div className="flex items-center gap-2">
-              <AlertOctagon
-                size={15}
-                style={{ color: "oklch(0.42 0.22 262)" }}
-              />
-              <h2 className="font-display font-bold text-sm text-foreground">
-                Alert Log
-              </h2>
+            <div className="flex items-center gap-2.5">
+              <div
+                className="p-2 rounded-xl"
+                style={{
+                  background:
+                    "linear-gradient(135deg, oklch(0.92 0.08 262), oklch(0.9 0.1 270))",
+                  boxShadow: "0 0 10px rgba(99,102,241,0.2)",
+                }}
+              >
+                <AlertOctagon
+                  size={14}
+                  style={{ color: "oklch(0.42 0.22 262)" }}
+                />
+              </div>
+              <div>
+                <h2 className="font-display font-bold text-sm text-foreground">
+                  Alert Log
+                </h2>
+                <p className="text-xs text-muted-foreground font-mono">
+                  Live anomaly detection events
+                </p>
+              </div>
               <Badge
                 className="font-mono text-xs px-2 py-0"
                 style={{
-                  background: "oklch(0.9 0.08 262)",
+                  background: "oklch(0.88 0.08 262)",
                   color: "oklch(0.32 0.22 262)",
                 }}
               >
                 {alertLog.length} total
               </Badge>
             </div>
-            <span className="text-xs font-mono text-muted-foreground">
+            <span className="text-xs font-mono text-muted-foreground flex items-center gap-2">
               <span
-                className="inline-block w-2 h-2 rounded-sm mr-1.5"
+                className="inline-block w-2 h-2 rounded-sm"
                 style={{
                   background: "oklch(0.88 0.07 25)",
                   border: "1px solid oklch(0.78 0.1 25)",
                 }}
               />
-              High Risk &nbsp;
+              High Risk
               <span
-                className="inline-block w-2 h-2 rounded-sm mr-1.5"
+                className="inline-block w-2 h-2 rounded-sm"
                 style={{
                   background: "oklch(0.94 0.05 78)",
                   border: "1px solid oklch(0.82 0.09 78)",
@@ -511,22 +685,39 @@ export function AlertsPage() {
 
           {alertLog.length === 0 ? (
             <div
-              className="py-16 flex flex-col items-center gap-3 text-muted-foreground"
+              className="py-16 flex flex-col items-center gap-4 bg-card"
               data-ocid="alerts.empty_state"
             >
-              <GaugeCircle size={36} className="opacity-30" />
-              <p className="font-display font-semibold">
-                No alerts — grid operating normally
-              </p>
+              <div
+                className="w-16 h-16 rounded-2xl flex items-center justify-center"
+                style={{
+                  background:
+                    "linear-gradient(135deg, oklch(0.94 0.04 262), oklch(0.92 0.06 270))",
+                  boxShadow: "0 0 20px rgba(99,102,241,0.1)",
+                }}
+              >
+                <GaugeCircle
+                  size={28}
+                  style={{ color: "oklch(0.62 0.23 262)", opacity: 0.6 }}
+                />
+              </div>
+              <div className="text-center">
+                <p className="font-display font-semibold text-foreground">
+                  Grid operating normally
+                </p>
+                <p className="text-sm text-muted-foreground mt-1 font-mono">
+                  No alerts detected
+                </p>
+              </div>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto bg-card">
               <table className="w-full text-sm">
                 <thead>
                   <tr
                     style={{
-                      background: "oklch(0.96 0 0)",
-                      borderBottom: "1px solid oklch(0.9 0 0)",
+                      background: "oklch(0.97 0 0)",
+                      borderBottom: "1px solid oklch(0.92 0 0)",
                     }}
                   >
                     {[
@@ -548,70 +739,92 @@ export function AlertsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {alertLog.map((alert, i) => (
-                    <tr
-                      key={alert.id}
-                      data-ocid={`alerts.item.${i + 1}`}
-                      style={{
-                        background: rowBg(alert),
-                        borderBottom: `1px solid ${rowBorder(alert)}`,
-                        transition: "background 0.2s",
-                      }}
-                    >
-                      <td className="px-4 py-3 font-mono font-semibold text-xs text-foreground whitespace-nowrap">
-                        {alert.meterName}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap max-w-[160px] truncate">
-                        {alert.location}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <TypeBadge type={alert.type} />
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <div className="flex items-center gap-2 min-w-[90px]">
-                          <div
-                            className="flex-1 h-1.5 rounded-full overflow-hidden"
-                            style={{ background: "oklch(0.92 0 0)" }}
-                          >
-                            <div
-                              className="h-full rounded-full"
-                              style={{
-                                width: `${Math.round((alert.probability ?? 0) * 100)}%`,
-                                background:
-                                  (alert.probability ?? 0) > 0.7
-                                    ? "oklch(0.55 0.22 25)"
-                                    : "oklch(0.65 0.18 48)",
-                                transition: "width 0.5s ease",
-                              }}
-                            />
-                          </div>
-                          <span
-                            className="text-xs font-mono font-bold w-8 text-right"
-                            style={{
-                              color:
-                                (alert.probability ?? 0) > 0.7
-                                  ? "oklch(0.45 0.22 25)"
-                                  : "oklch(0.55 0.16 48)",
-                            }}
-                          >
-                            {Math.round((alert.probability ?? 0) * 100)}%
-                          </span>
-                        </div>
-                      </td>
-                      <td
-                        className="px-4 py-3 font-mono text-xs text-right pr-6 font-semibold whitespace-nowrap"
-                        style={{ color: "oklch(0.35 0.18 25)" }}
+                  {alertLog.map((alert, i) => {
+                    const isHighRisk = (alert.probability ?? 0) > 0.7;
+                    return (
+                      <motion.tr
+                        key={alert.id}
+                        initial={{ opacity: 0, x: -8 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: Math.min(i * 0.03, 0.3) }}
+                        data-ocid={`alerts.item.${i + 1}`}
+                        style={{
+                          background: rowBg(alert),
+                          borderBottom: `1px solid ${rowBorder(alert)}`,
+                          transition: "background 0.3s",
+                          ...(isHighRisk
+                            ? {
+                                animation:
+                                  "theft-row-glow 1.2s ease-in-out infinite",
+                              }
+                            : {}),
+                        }}
+                        className="hover:brightness-95"
                       >
-                        ₹{(alert.estimatedLossINR ?? 0).toLocaleString("en-IN")}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <StatusBadge alert={alert} />
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground whitespace-nowrap">
-                        {alert.timestamp}
-                      </td>
-                    </tr>
-                  ))}
+                        <td className="px-4 py-3 font-mono font-semibold text-xs text-foreground whitespace-nowrap">
+                          {alert.meterName}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap max-w-[160px] truncate">
+                          {alert.location}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <TypeBadge type={alert.type} />
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <div className="flex items-center gap-2 min-w-[90px]">
+                            <div
+                              className="flex-1 h-1.5 rounded-full overflow-hidden"
+                              style={{ background: "oklch(0.92 0 0)" }}
+                            >
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{
+                                  width: `${Math.round((alert.probability ?? 0) * 100)}%`,
+                                }}
+                                transition={{ duration: 0.6, ease: "easeOut" }}
+                                className="h-full rounded-full"
+                                style={{
+                                  background:
+                                    (alert.probability ?? 0) > 0.7
+                                      ? "linear-gradient(90deg, oklch(0.65 0.2 25), oklch(0.55 0.22 25))"
+                                      : "linear-gradient(90deg, oklch(0.72 0.14 48), oklch(0.65 0.18 48))",
+                                  boxShadow: isHighRisk
+                                    ? "0 0 6px rgba(220,38,38,0.5)"
+                                    : "none",
+                                }}
+                              />
+                            </div>
+                            <span
+                              className="text-xs font-mono font-black w-8 text-right"
+                              style={{
+                                color:
+                                  (alert.probability ?? 0) > 0.7
+                                    ? "oklch(0.45 0.22 25)"
+                                    : "oklch(0.55 0.16 48)",
+                              }}
+                            >
+                              {Math.round((alert.probability ?? 0) * 100)}%
+                            </span>
+                          </div>
+                        </td>
+                        <td
+                          className="px-4 py-3 font-mono text-xs text-right pr-6 font-bold whitespace-nowrap"
+                          style={{ color: "oklch(0.35 0.18 25)" }}
+                        >
+                          ₹
+                          {(alert.estimatedLossINR ?? 0).toLocaleString(
+                            "en-IN",
+                          )}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <StatusBadge alert={alert} />
+                        </td>
+                        <td className="px-4 py-3 font-mono text-xs text-muted-foreground whitespace-nowrap">
+                          {alert.timestamp}
+                        </td>
+                      </motion.tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -620,9 +833,9 @@ export function AlertsPage() {
 
         {/* ─── 3. Charts Section ─── */}
         <motion.div
-          initial={{ opacity: 0, y: 14 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.26 }}
+          transition={{ duration: 0.5, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
           className="grid md:grid-cols-2 gap-5"
           data-ocid="alerts.charts.section"
         >

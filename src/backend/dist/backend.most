@@ -17,8 +17,15 @@ type ConsumerProfile__643410969 =
     mobileNumber : Text;
     ownerName : Text
   };
+type Data__791452850<K, V> =
+  {var count : Nat__490723111; kvs : [var ?(K, V)]};
+type Internal__8484328<K, V> =
+  {children : [var ?Node__46230540<K, V>]; data : Data__791452850<K, V>};
+type Leaf__809889148<K, V> = {data : Data__791452850<K, V>};
 type Nat__490723111 = Nat__920180692;
 type Nat__920180692 = Nat;
+type Node__46230540<K, V> =
+  {#internal : Internal__8484328<K, V>; #leaf : Leaf__809889148<K, V>};
 type NotifStatus__493781521 = {#Delivered; #Failed; #Pending};
 type NotifType__498159394 = {#Cutoff; #Fine; #SmsOnRegister; #Warning};
 type NotificationRecord__422357651 =
@@ -33,18 +40,6 @@ type NotificationRecord__422357651 =
     status : NotifStatus__493781521;
     timestamp : Timestamp__301639476
   };
-type PaymentSession__506618540 =
-  {
-    amountINR : Nat;
-    billId : Text;
-    checkoutUrl : Text;
-    id : Nat;
-    meterId : Nat;
-    ownerName : Text;
-    status : PaymentStatus__1045770749;
-    timestamp : Timestamp__301639476
-  };
-type PaymentStatus__1045770749 = {#Cancelled; #Pending; #Success};
 type Timestamp__301639476 = Int;
 actor {
   stable actions :
@@ -55,10 +50,10 @@ actor {
     };
   stable consumerProfiles :
     {
-      var blockIndex : Nat__490723111;
-      var blocks : [var [var ?ConsumerProfile__643410969]];
-      var elementIndex : Nat__490723111
+      var root : Node__46230540<Nat, ConsumerProfile__643410969>;
+      var size : Nat__490723111
     };
+  stable var consumerSeeded : Bool;
   stable var fast2SmsApiKey : Text;
   stable ic :
     actor {
@@ -101,20 +96,12 @@ actor {
     };
   stable var nextActionId : Nat;
   stable var nextNotifId : Nat;
-  stable var nextPaymentId : Nat;
   stable notifications :
     {
       var blockIndex : Nat__490723111;
       var blocks : [var [var ?NotificationRecord__422357651]];
       var elementIndex : Nat__490723111
     };
-  stable paymentSessions :
-    {
-      var blockIndex : Nat__490723111;
-      var blocks : [var [var ?PaymentSession__506618540]];
-      var elementIndex : Nat__490723111
-    };
-  stable var stripeSecretKey : Text;
   stable var theftDemoEnabled : Bool;
   stable var tickCounter : Nat
 };

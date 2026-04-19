@@ -10,18 +10,6 @@ export {
   NotifType,
 } from "../backend";
 
-/** Frontend-only PaymentSession type (Stripe checkout) */
-export interface PaymentSession {
-  id: string;
-  meterId: string;
-  billId: string;
-  consumerName: string;
-  amountINR: number;
-  checkoutUrl: string;
-  createdAt: number;
-  status: "pending" | "paid" | "failed";
-}
-
 export function getNotifTypeLabel(t: import("../backend").NotifType): string {
   return t as string;
 }

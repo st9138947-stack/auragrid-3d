@@ -11,7 +11,7 @@ function ProbabilityBar({ value }: { value: number }) {
     <div className="flex items-center gap-2">
       <div
         className="flex-1 rounded-full overflow-hidden"
-        style={{ height: "4px", background: "rgba(0,0,0,0.07)" }}
+        style={{ height: "4px", background: "rgba(255,255,255,0.10)" }}
       >
         <motion.div
           initial={{ width: 0 }}
@@ -57,15 +57,17 @@ function AlertCard({ alert, index }: { alert: AlertEntry; index: number }) {
       className="relative rounded-xl p-2.5 mb-2"
       style={{
         background: isTheft
-          ? "rgba(239, 68, 68, 0.05)"
-          : "rgba(245, 158, 11, 0.05)",
+          ? "rgba(239, 68, 68, 0.06)"
+          : "rgba(245, 158, 11, 0.06)",
+        backdropFilter: "blur(8px)",
+        WebkitBackdropFilter: "blur(8px)",
         border: isTheft
-          ? "1px solid rgba(239, 68, 68, 0.25)"
-          : "1px solid rgba(245, 158, 11, 0.2)",
-        borderLeft: isTheft ? "3px solid rgba(239, 68, 68, 0.7)" : undefined,
+          ? "1px solid rgba(239, 68, 68, 0.22)"
+          : "1px solid rgba(245, 158, 11, 0.18)",
+        borderLeft: isTheft ? "3px solid rgba(239, 68, 68, 0.6)" : undefined,
         boxShadow: isTheft
-          ? "0 2px 8px rgba(239,68,68,0.07)"
-          : "0 2px 8px rgba(245,158,11,0.05)",
+          ? "0 2px 12px rgba(239,68,68,0.08)"
+          : "0 2px 12px rgba(245,158,11,0.06)",
       }}
     >
       {isTheft && (
@@ -104,7 +106,7 @@ function AlertCard({ alert, index }: { alert: AlertEntry; index: number }) {
         </div>
         <span
           className="text-xs font-mono shrink-0"
-          style={{ color: "rgba(0,0,0,0.35)", fontSize: "10px" }}
+          style={{ color: "rgba(255,255,255,0.35)", fontSize: "10px" }}
         >
           {alert.timestamp}
         </span>
@@ -114,7 +116,7 @@ function AlertCard({ alert, index }: { alert: AlertEntry; index: number }) {
         <div className="flex items-center justify-between mb-0.5">
           <span
             className="font-mono text-xs font-semibold"
-            style={{ color: "oklch(0.2 0 0)" }}
+            style={{ color: "rgba(255,255,255,0.88)" }}
           >
             {alert.meterName}
           </span>
@@ -127,7 +129,7 @@ function AlertCard({ alert, index }: { alert: AlertEntry; index: number }) {
         </div>
         <div
           className="text-xs font-mono"
-          style={{ color: "rgba(0,0,0,0.4)", fontSize: "10px" }}
+          style={{ color: "rgba(255,255,255,0.35)", fontSize: "10px" }}
         >
           {alert.location}
         </div>
@@ -138,11 +140,11 @@ function AlertCard({ alert, index }: { alert: AlertEntry; index: number }) {
       <div
         className="mt-1.5 flex justify-between items-center font-mono text-xs"
         style={{
-          borderTop: "1px solid rgba(0,0,0,0.06)",
+          borderTop: "1px solid rgba(255,255,255,0.07)",
           paddingTop: "6px",
         }}
       >
-        <span style={{ color: "rgba(0,0,0,0.35)", fontSize: "10px" }}>
+        <span style={{ color: "rgba(255,255,255,0.35)", fontSize: "10px" }}>
           Est. Loss
         </span>
         <span className="font-bold" style={{ color: "#b45309" }}>
@@ -171,16 +173,16 @@ export function AlertLogPanel() {
       className="rounded-2xl overflow-hidden flex flex-col"
       data-ocid="alert.panel"
       style={{
-        background: "rgba(255, 255, 255, 0.90)",
-        backdropFilter: "blur(20px)",
-        WebkitBackdropFilter: "blur(20px)",
+        background: "transparent",
+        backdropFilter: "blur(24px)",
+        WebkitBackdropFilter: "blur(24px)",
         border: hasAlerts
-          ? "1px solid rgba(239, 68, 68, 0.35)"
-          : "1px solid rgba(255, 255, 255, 0.95)",
-        borderLeft: hasAlerts ? "3px solid rgba(239, 68, 68, 0.65)" : undefined,
+          ? "1px solid rgba(239, 68, 68, 0.30)"
+          : "1px solid rgba(255, 255, 255, 0.10)",
+        borderLeft: hasAlerts ? "3px solid rgba(239, 68, 68, 0.55)" : undefined,
         boxShadow: hasAlerts
-          ? "0 8px 32px rgba(239,68,68,0.10), 0 1px 3px rgba(0,0,0,0.04)"
-          : "0 8px 32px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.04)",
+          ? "0 8px 32px rgba(239,68,68,0.08), 0 0 0 1px rgba(255,255,255,0.03)"
+          : "0 8px 32px rgba(99,102,241,0.07), 0 0 0 1px rgba(255,255,255,0.03)",
         width: "100%",
         maxHeight: "420px",
       }}
@@ -188,7 +190,7 @@ export function AlertLogPanel() {
       {/* Header */}
       <div
         className="flex items-center gap-2 px-3 py-2.5 shrink-0"
-        style={{ borderBottom: "1px solid rgba(0,0,0,0.06)" }}
+        style={{ borderBottom: "1px solid rgba(255,255,255,0.07)" }}
       >
         <motion.div
           animate={{ opacity: [1, 0.4, 1] }}
@@ -204,7 +206,7 @@ export function AlertLogPanel() {
         <span
           className="text-xs font-mono font-semibold uppercase tracking-widest"
           style={{
-            color: hasAlerts ? "oklch(0.55 0.22 25)" : "oklch(0.35 0 0)",
+            color: hasAlerts ? "oklch(0.55 0.22 25)" : "oklch(0.88 0 0)",
           }}
         >
           AI Theft Analysis
@@ -215,11 +217,11 @@ export function AlertLogPanel() {
             style={{
               background: hasAlerts
                 ? "rgba(239,68,68,0.08)"
-                : "rgba(0,0,0,0.05)",
+                : "rgba(255,255,255,0.07)",
               border: hasAlerts
                 ? "1px solid rgba(239,68,68,0.25)"
-                : "1px solid rgba(0,0,0,0.08)",
-              color: hasAlerts ? "oklch(0.55 0.22 25)" : "oklch(0.4 0 0)",
+                : "1px solid rgba(255,255,255,0.12)",
+              color: hasAlerts ? "oklch(0.55 0.22 25)" : "oklch(0.75 0 0)",
             }}
           >
             {alertLog.length} EVENTS
@@ -229,7 +231,7 @@ export function AlertLogPanel() {
             data-ocid="alert.clear_button"
             onClick={clearLog}
             className="p-1 rounded opacity-50 hover:opacity-100 transition-smooth"
-            style={{ color: "rgba(0,0,0,0.4)" }}
+            style={{ color: "rgba(255,255,255,0.35)" }}
             title="Clear Log"
           >
             <Trash2 size={11} />
@@ -243,7 +245,7 @@ export function AlertLogPanel() {
         className="flex-1 overflow-y-auto px-3 py-2"
         style={{
           scrollbarWidth: "thin",
-          scrollbarColor: "rgba(0,0,0,0.12) transparent",
+          scrollbarColor: "rgba(255,255,255,0.12) transparent",
           overflowX: "hidden",
         }}
       >
